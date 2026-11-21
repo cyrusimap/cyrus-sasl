@@ -474,8 +474,9 @@ typedef int sasl_verifyfile_t(void *context,
  * inputs:
  *  context     -- getconfpath context from the callback record
  * outputs:
- *  path        -- colon separated path (owned by the application;
- *                 the library does not free it)
+ *  path        -- configuration search path owned by the application.
+ *                 Keep the string valid until sasl_server_init() returns.
+ *                 The library does not free it.
  * returns:
  *  SASL_OK     -- no error
  *  SASL_FAIL   -- error

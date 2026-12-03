@@ -143,12 +143,14 @@ static int _sasl_make_plain_secret(const char *salt,
 	&& hash_len == 16;
     EVP_MD_CTX_free(ctx);
     if (!ok) {
+	sasl_erasebuffer((char *) hash, sizeof(hash));
 	return SASL_FAIL;
     }
 
     *secret = (sasl_secret_t *) sasl_ALLOC(sizeof(sasl_secret_t) +
 					   sec_len * sizeof(char));
     if (*secret == NULL) {
+	sasl_erasebuffer((char *) hash, sizeof(hash));
 	return SASL_NOMEM;
     }
 
@@ -156,8 +158,40 @@ static int _sasl_make_plain_secret(const char *salt,
     (*secret)->data[16] = '\0';
     memcpy((*secret)->data + 17, hash, 16);
     (*secret)->len = sec_len;
+    sasl_erasebuffer((char *) hash, sizeof(hash));
 
     return SASL_OK;
+}
+
+/* Compare len bytes of a and b in time that depends only on len. */
+static int secret_equal(const void *a, const void *b, size_t len)
+{
+    const volatile unsigned char *x = a;
+    const volatile unsigned char *y = b;
+    unsigned char diff = 0;
+    size_t i;
+
+    for (i = 0; i < len; i++) {
+	diff |= x[i] ^ y[i];
+    }
+
+    return diff == 0;
+}
+
+/* Compare two NUL-terminated passwords.  The time taken depends on
+ * the lengths, but not on the contents. */
+static int password_equal(const char *stored, const char *passwd)
+{
+    size_t slen = strlen(stored);
+    size_t plen = strlen(passwd);
+
+    if (slen != plen) {
+	/* Do the same work as a match so a wrong length isn't faster. */
+	secret_equal(passwd, passwd, plen);
+	return 0;
+    }
+
+    return secret_equal(stored, passwd, plen);
 }
 
 /* verify user password using auxprop plugins
@@ -194,19 +228,24 @@ static int auxprop_verify_password(sasl_conn_t *conn,
 				      0,
 				      SASL_CU_AUTHID | SASL_CU_AUTHZID,
 				      &(conn->oparams));
-    if(result != SASL_OK) return result;
+    if(result != SASL_OK) {
+	ret = result;
+	goto done;
+    }
     
     result = prop_getnames(sconn->sparams->propctx, password_request,
 			   auxprop_values);
     if (result < 0) {
-	return result;
+	ret = result;
+	goto done;
     }
 
     /* Verify that the returned <name>s are correct.
        But we defer checking for NULL values till after we verify
        that a passwd is specified. */
     if (!auxprop_values[0].name && !auxprop_values[1].name) {
-	return SASL_NOUSER;
+	ret = SASL_NOUSER;
+	goto done;
     }
         
     /* It is possible for us to get useful information out of just
@@ -218,7 +257,8 @@ static int auxprop_verify_password(sasl_conn_t *conn,
 
     if ((!auxprop_values[0].values || !auxprop_values[0].values[0])
 	&& (!auxprop_values[1].values || !auxprop_values[1].values[0])) {
-	return SASL_NOUSER;
+	ret = SASL_NOUSER;
+	goto done;
     }
         
     /* At the point this has been called, the username has been canonified
@@ -226,9 +266,9 @@ static int auxprop_verify_password(sasl_conn_t *conn,
     if(auxprop_values[0].name
        && auxprop_values[0].values
        && auxprop_values[0].values[0]
-       && !strcmp(auxprop_values[0].values[0], passwd)) {
+       && password_equal(auxprop_values[0].values[0], passwd)) {
 	/* We have a plaintext version and it matched! */
-	return SASL_OK;
+	ret = SASL_OK;
     } else if(auxprop_values[1].name
 	      && auxprop_values[1].values
 	      && auxprop_values[1].values[0]) {
@@ -242,7 +282,7 @@ static int auxprop_verify_password(sasl_conn_t *conn,
 	    goto done;
 	}
 
-	if (!memcmp(db_secret, construct->data, construct->len)) {
+	if (secret_equal(db_secret, construct->data, construct->len)) {
 	    /* password verified! */
 	    ret = SASL_OK;
 	} else {
@@ -250,19 +290,18 @@ static int auxprop_verify_password(sasl_conn_t *conn,
 	    ret = SASL_BADAUTH;
 	}
 
+	sasl_erasebuffer((char *) construct->data, construct->len);
 	sasl_FREE(construct);
     } else {
 	/* passwords do not match */
 	ret = SASL_BADAUTH;
     }
 
-    /* erase the plaintext password */
+ done:
+    /* Erase the plaintext password on every exit, whatever the result. */
     sconn->sparams->utils->prop_erase(sconn->sparams->propctx,
 				      password_request[0]);
 
- done:
-    /* We're not going to erase the property here because other people
-     * may want it */
     return ret;
 }
 

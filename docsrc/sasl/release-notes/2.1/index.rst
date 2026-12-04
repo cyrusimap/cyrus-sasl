@@ -2,8 +2,8 @@
 Cyrus SASL 2.1.x Release Notes
 ==============================
 
-New in 2.1.28
--------------
+New in 2.1.28 (2022-02-18)
+--------------------------
 
 * build:
 
@@ -120,8 +120,8 @@ New in 2.1.28
 
     - Increase supported DN length to 4096 (#626)
 
-New in 2.1.27
--------------
+New in 2.1.27 (2018-11-26)
+--------------------------
 
 * Added support for OpenSSL 1.1
 * Added support for lmdb (from Howard Chu)
@@ -184,8 +184,8 @@ New in 2.1.27
     - Added krb5_conv_krb4_instance option
     - Added more verbose error logging
 
-New in 2.1.26
--------------
+New in 2.1.26 (2012-11-19)
+--------------------------
 
 * Modernize SASL malloc/realloc callback prototypes
 * Added sasl_config_done() to plug a memory leak when using an application
@@ -236,8 +236,8 @@ New in 2.1.26
   - better error reporting from some drivers
   - fixed some memory leaks
 
-New in 2.1.25
--------------
+New in 2.1.25 (2011-09-07)
+--------------------------
 
 * Make sure that a failed authorization doesn't preclude
   further server-side SASL authentication attempts from working.
@@ -293,8 +293,8 @@ New in 2.1.25
 * LDAPDB plugin:
   - build fixes
 
-New in 2.1.24
--------------
+New in 2.1.24 (2009-05-07)
+--------------------------
 
 * Order advertised server-side SASL mechanisms per the specified 'mech_list'
   option or by relative "strength"
@@ -391,14 +391,14 @@ New in 2.1.24
 * KERBEROS_V4 plugin:
   - Make auxprop lookup calls optional
 
-New in 2.1.23
--------------
+New in 2.1.23 (2009-04-27)
+--------------------------
 
 * Fixed CERT VU#238019 (make sure sasl_encode64() always NUL
   terminates output or returns SASL_BUFOVER)
 
-New in 2.1.22
--------------
+New in 2.1.22 (2006-05-19)
+--------------------------
 
 * Added support for spliting big data blocks (bigger than maxbuf)
   into multiple SASL packets in sasl_encodev
@@ -443,30 +443,30 @@ New in 2.1.22
 * Several quoting fixes to configure script
 * A large number of other minor bugfixes and cleanups
 
-New in 2.1.21
--------------
+New in 2.1.21 (2005-05-16)
+--------------------------
 * Fixes DIGEST-MD5 server side segfault caused by the client not sending
   any realms
 * Minor Other bugfixes
 
-New in 2.1.20
--------------
+New in 2.1.20 (2004-10-24)
+--------------------------
 * Fixes to cram plugin to avoid attempting to canonify uninitialized data.
 * NTLM portability fixes.
 * Avoid potential attack using SASL_PATH when sasl is used in a setuid
   environment.
 * A trivial number of small bugfixes.
 
-New in 2.1.19
--------------
+New in 2.1.19 (2004-07-06)
+--------------------------
 * Fixes to saslauthd to allow better integration with realms (-r flag to
   saslauthd, %R token in LDAP module)
 * Support for forwarding of GSSAPI credentials
 * SQLite support for the SQL plugin
 * A nontrivial number of small bugfixes.
 
-New in 2.1.18
--------------
+New in 2.1.18 (2004-03-10)
+--------------------------
 * saslauthd/LDAP no longer tagged "experimental"
 * Add group membership check to saslauthd/LDAP
 * Fix Solaris 9 "NI_WITHSCOPEID" issue
@@ -474,8 +474,8 @@ New in 2.1.18
 * Significant Windows enhancements
 * A large number of other minor bugfixes and cleanups
 
-New in 2.1.17
--------------
+New in 2.1.17 (2003-12-01)
+--------------------------
 * Allow selection of GSSAPI implementation explicitly (--with-gss_impl)
 * Other GSSAPI detection improvements
 * Now correctly do authorizaton callback in sasl_checkpass()
@@ -483,8 +483,8 @@ New in 2.1.17
 * Continued Win32/Win64 Improvements
 * Minor Other bugfixes
 
-New in 2.1.16-BETA
-------------------
+New in 2.1.16-BETA (2003-10-14)
+-------------------------------
 * Significantly improved Win32 support
 * Writable auxprop support
 * Expanded SQL support (including postgres)
@@ -492,22 +492,22 @@ New in 2.1.16-BETA
 * Improved realm/username handling with saslauthd
 * Support for modern automake and autoconf
 
-New in 2.1.15
--------------
+New in 2.1.15 (2003-07-15)
+--------------------------
 * Fix a number of build issues
 * Add a doc/components.html that hopefully describes how things
   interact better.
 
-New in 2.1.14
--------------
+New in 2.1.14 (2003-06-27)
+--------------------------
 * OS X 10.2 support
 * Support for the Sun SEAM GSSAPI implementation
 * Support for MySQL 4
 * A number of build fixes
 * Other minor bugfixes
 
-New in 2.1.13
--------------
+New in 2.1.13 (2003-04-14)
+--------------------------
 * Add a configure option to allow specification of what /dev/random to use.
 * Addition of a saslauthd credential cache feature (-c option).
 * Unification of the saslauthd ipc method code.
@@ -515,33 +515,33 @@ New in 2.1.13
 * A significant number of fixes throughout the library from Sun Microsystems.
 * Other minor bugfixes.
 
-New in 2.1.12
--------------
+New in 2.1.12 (2003-02-03)
+--------------------------
 * Distribute in Solaris tar (not GNU tar format)
 * Fix a number of build/configure related issues.
 
-New in 2.1.11
--------------
+New in 2.1.11 (2003-01-31)
+--------------------------
 * Add the fastbind auth method to the saslauthd LDAP module.
 * Fix a potential memory leak in the doors version of saslauthd.
 * NTLM now only requires one of LM or NT, not both.
 * Fix a variety of Berkeley DB, LDAP, OpenSSL, and other build issues.
 * Win32 support compiles, but no documentation as of yet.
 
-New in 2.1.10
--------------
+New in 2.1.10 (2002-12-06)
+--------------------------
 * Further DIGEST-MD5 DES interoperability fixes.  Now works against Active
   Directory.
 * Fix some potential buffer overflows.
 * Misc. cleanups in the saslauthd LDAP module
 * Fix security properties of NTLM and EXTERNAL
 
-New in 2.1.9
-------------
+New in 2.1.9 (2002-10-11)
+-------------------------
 * Include missing lib/staticopen.h file.
 
-New in 2.1.8
-------------
+New in 2.1.8 (2002-10-10)
+-------------------------
 * Support for the NTLM mechanism (Ken Murchison <ken@oceana.com>)
 * Support libtool --enable-shared and --enable-static
   (Howard Chu <hyc@highlandsun.com>)
@@ -550,8 +550,8 @@ New in 2.1.8
 * Documentation fixes
 * The usual round of assorted other minor bugfixes.
 
-New in 2.1.7
-------------
+New in 2.1.7 (2002-08-09)
+-------------------------
 * Add SASL_AUTHUSER as a parameter to sasl_getprop
 * Allow applications to require proxy-capable mechanisms (SASL_NEED_PROXY)
 * Performance improvements in our treatment of /dev/random
@@ -559,8 +559,8 @@ New in 2.1.7
 * Documentation fixes
 * Assorted other minor bugfixes.
 
-New in 2.1.6
-------------
+New in 2.1.6 (2002-07-16)
+-------------------------
 * Security fix for the CRAM-MD5 plugin to check the full length of the
   digest string.
 * Return of the Experimental LDAP saslauthd module.
@@ -570,20 +570,20 @@ New in 2.1.6
 * Mac OS X 10.1 Fixes
 * Misc other minor bugfixes.
 
-New in 2.1.5
-------------
+New in 2.1.5 (2002-06-13)
+-------------------------
 * Remove LDAP support due to copyright concerns.
 * Minor bugfixes.
 
-New in 2.1.4
-------------
+New in 2.1.4 (2002-06-10)
+-------------------------
 * Enhancements and cleanup to the experimental LDAP saslauthd module
   (Igor Brezac <igor@ipass.net>)
 * Addition of a new sasl_version() API
 * Misc. Bugfixes
 
-New in 2.1.3-BETA
------------------
+New in 2.1.3-BETA (2002-05-07)
+------------------------------
 * Significant amount of plugin cleanup / standardization.  A good deal of code
   is now shared between them. (mostly due to Ken Murchison <ken@oceana.com>)
 * DIGEST-MD5 now supports reauthentication.  Also has a fix for DES
@@ -600,15 +600,15 @@ New in 2.1.3-BETA
 * Misc. documentation updates.  (Marshall Rose, and others)
 * Other misc. bugfixes.
 
-New in 2.1.2
-------------
+New in 2.1.2 (2002-03-26)
+-------------------------
 * Mostly a minor-bugfix release
 * Improved documentation / cleanup of old references to obsolete
   pwcheck_methods
 * Better error reporting for auxprop password verifiers
 
-New in 2.1.1
-------------
+New in 2.1.1 (2002-02-04)
+-------------------------
 * Many minor bugfixes throughout.
 * Improvements to OTP and SRP mechanisms (now compliant with
   draft-burdis-cat-srp-sasl-06.txt)
@@ -616,8 +616,8 @@ New in 2.1.1
   client-first and server-last semantics (no application level changes)
 * Minor documentation improvements
 
-New in 2.1.0
-------------
+New in 2.1.0 (2002-01-10)
+-------------------------
 * The Cyrus SASL library is now considered stable.  It is still not backwards
   compatible with applications that require SASLv1.
 * Minor API changes occured, namely the canon_user callback interface.

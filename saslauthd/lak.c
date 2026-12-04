@@ -87,6 +87,7 @@ static int lak_expand_tokens(const char *, const char *, const char *, const cha
 static int lak_connect(LAK *);
 static int lak_bind(LAK *, LAK_USER *);
 static void lak_unbind(LAK *);
+static int lak_verify_bind(LAK *, LAK_USER *);
 static int lak_auth_custom(LAK *, const char *, const char *, const char *, const char *);
 static int lak_auth_bind(LAK *, const char *, const char *, const char *, const char *);
 static int lak_auth_fastbind(LAK *, const char *, const char *, const char *, const char *);
@@ -1167,6 +1168,28 @@ static int lak_bind(
 	return LAK_OK;
 }
 
+/* Bind to check a user's password.  Never trust a cached bind: one for
+ * the same DN and password would accept a password changed since, and
+ * would accept it while the server is down.  Don't keep the user's
+ * password afterwards either: only the service account's bind is
+ * worth reusing. */
+static int lak_verify_bind(
+	LAK *lak,
+	LAK_USER *user)
+{
+	int rc;
+
+	lak_user_free(lak->user);
+	lak->user = NULL;
+
+	rc = lak_bind(lak, user);
+
+	lak_user_free(lak->user);
+	lak->user = NULL;
+
+	return rc;
+}
+
 static void lak_unbind(
 	LAK *lak)
 {
@@ -1504,7 +1527,7 @@ static int lak_auth_bind(
 	if (rc != LAK_OK)
 		goto done;
 
-	rc = lak_bind(lak, lu);
+	rc = lak_verify_bind(lak, lu);
 
 	if ( rc == LAK_OK &&
 	    (ISSET(lak->conf->group_dn) ||
@@ -1577,7 +1600,7 @@ static int lak_auth_fastbind(
 	if (rc != LAK_OK)
 		goto done;
 
-	rc = lak_bind(lak, lu);
+	rc = lak_verify_bind(lak, lu);
 
 	if ( rc == LAK_OK &&
 	    (ISSET(lak->conf->group_dn) ||

@@ -293,16 +293,25 @@ main(int argc, char *argv[])
 	  break;
     }
 
-  if (!user || !password)
+  if (!user)
     flag_error = 1;
 
   if (flag_error) {
     (void)fprintf(stderr,
-		  "%s: usage: %s -u username -p password\n"
+		  "%s: usage: %s -u username [-p password]\n"
 		  "              [-r realm] [-s servicename] [-a clientaddr]\n"
 		  "              [-f socket path] [-R repeatnum]\n",
 		  argv[0], argv[0]);
     exit(1);
+  }
+
+  /* A password on the command line shows up in ps and shell history. */
+  if (!password) {
+    password = getpass("Password: ");
+    if (!password) {
+      perror("getpass");
+      exit(1);
+    }
   }
 
   if (!repeat) repeat = 1;

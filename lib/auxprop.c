@@ -46,6 +46,7 @@
 #include <sasl.h>
 #include <prop.h>
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
 #include "saslint.h"
 
@@ -97,18 +98,19 @@ static struct proppool *alloc_proppool(size_t size)
     return ret;
 }
 
-/* Resize a proppool.  Invalidates the unused value for this pool */
-static struct proppool *resize_proppool(struct proppool *pool, size_t size)
+/* Property pools may contain passwords and binary verifiers. */
+static void free_proppool(struct proppool *pool)
 {
-    struct proppool *ret;
-    
-    if(pool->size >= size) return pool;
-    ret = sasl_REALLOC(pool, sizeof(struct proppool) + size);
-    if(!ret) return NULL;
+    char *data = pool->data;
+    size_t remaining = pool->size;
 
-    ret->size = size;
-
-    return ret;
+    while (remaining) {
+        unsigned length = remaining > UINT_MAX ? UINT_MAX : (unsigned)remaining;
+        sasl_erasebuffer(data, length);
+        data += length;
+        remaining -= length;
+    }
+    sasl_FREE(pool);
 }
 
 static int prop_init(struct propctx *ctx, unsigned estimate) 
@@ -221,7 +223,7 @@ void prop_dispose(struct propctx **ctx)
     while((*ctx)->mem_base) {
 	tmp = (*ctx)->mem_base;
 	(*ctx)->mem_base = tmp->next;
-	sasl_FREE(tmp);
+	free_proppool(tmp);
     }
     
     sasl_FREE(*ctx);
@@ -271,6 +273,9 @@ int prop_request(struct propctx *ctx, const char **names)
 	    /* We need to allocate more! */
 	    unsigned new_alloc_length;
 	    size_t new_size;
+	    struct proppool *old_pool = ctx->mem_base;
+	    struct proppool *new_pool;
+	    struct propval *values;
 
 	    new_alloc_length = 2 * ctx->allocated_values;
 	    while(total_values > new_alloc_length) {
@@ -278,19 +283,26 @@ int prop_request(struct propctx *ctx, const char **names)
 	    }
 
 	    new_size = new_alloc_length * sizeof(struct propval);
-	    ctx->mem_base = resize_proppool(ctx->mem_base, new_size);
-
-	    if(!ctx->mem_base) {
-		ctx->values = NULL;
-		ctx->allocated_values = ctx->used_values = 0;
+	    new_pool = alloc_proppool(new_size);
+	    if (!new_pool)
 		return SASL_NOMEM;
-	    }
 
-	    /* It worked! Update the structure! */
-	    ctx->values = (struct propval *)ctx->mem_base->data;
+	    /* prop_request clears the values. Copy only the requested names
+	     * and erase the old pool before releasing it. */
+	    values = (struct propval *)new_pool->data;
+	    for (i = 0; i < ctx->used_values; i++)
+		values[i].name = ctx->values[i].name;
+	    new_pool->next = old_pool->next;
+	    new_pool->unused = 0;
+	    ctx->mem_base = new_pool;
+	    ctx->values = values;
 	    ctx->allocated_values = new_alloc_length;
-	    ctx->mem_base->unused = ctx->mem_base->size
-		- sizeof(struct propval) * ctx->allocated_values;
+	    ctx->prev_val = NULL;
+	    if (ctx->mem_cur == old_pool) {
+		ctx->mem_cur = new_pool;
+		ctx->data_end = new_pool->data + new_size;
+	    }
+	    free_proppool(old_pool);
 	}
 
 	/* Clear out new propvals */
@@ -409,7 +421,7 @@ void prop_clear(struct propctx *ctx, int requests)
     while(ctx->mem_base) {
 	tmp = ctx->mem_base;
 	ctx->mem_base = tmp->next;
-	sasl_FREE(tmp);
+	free_proppool(tmp);
     }
     
     /* Update allocation-related metadata */

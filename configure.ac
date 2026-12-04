@@ -1428,8 +1428,6 @@ struct iovec {
 #define _GNU_SOURCE
 #endif
 
-#define SASL_PATH_ENV_VAR "SASL_PATH"
-#define SASL_CONF_PATH_ENV_VAR "SASL_CONF_PATH"
 
 #include <stdlib.h>
 #include <sys/types.h>

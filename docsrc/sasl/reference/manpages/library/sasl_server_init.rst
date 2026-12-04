@@ -27,7 +27,7 @@ Description
     process.  This call initializes all SASL mechanism drivers
     (e.g.  authentication mechanisms). These are usually found
     in the /usr/lib/sasl2 directory but the directory  may  be
-    overridden  with the SASL_PATH environment variable (or at
+    overridden  with the SASL_PLUGINDIR environment variable (or at
     compile time).
 
     :param callbacks: specifies the base callbacks for all client connections.

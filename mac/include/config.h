@@ -85,7 +85,6 @@ int strcpy_truncate(char *dest,char *src,int len);
 #define gethostname xxx_sasl_gethostname
 int gethostname(char *dest,int destlen);
 
-#define SASL_PATH_ENV_VAR "foo"
 #define PLUGINDIR "make_me_a_function_to_get_that_info"
 
 typedef unsigned char u_char;

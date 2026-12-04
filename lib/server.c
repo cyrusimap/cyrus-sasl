@@ -468,6 +468,15 @@ int sasl_server_add_plugin(const char *plugname,
     {
 	mechanism_t *mech, *mp;
 
+	if (_sasl_is_removed_mech(pluglist->mech_name)) {
+	    _sasl_log(NULL, SASL_LOG_WARN,
+		      "%s: %s is no longer supported; not loading it",
+		      plugname, pluglist->mech_name);
+	    if (pluglist->mech_free)
+		pluglist->mech_free(pluglist->glob_context, mechlist->utils);
+	    continue;
+	}
+
 	mech = sasl_ALLOC(sizeof(mechanism_t));
 	if (! mech) return SASL_NOMEM;
         memset (mech, 0, sizeof(mechanism_t));

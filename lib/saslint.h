@@ -326,6 +326,8 @@ extern int _sasl_is_equal_mech(const char *req_mech,
                                size_t req_mech_len,
                                int *plus);
 
+extern int _sasl_is_removed_mech(const char *mech_name);
+
 /*
  * checkpw.c
  */

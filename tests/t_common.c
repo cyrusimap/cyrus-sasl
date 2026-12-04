@@ -3,6 +3,8 @@
 
 #include <t_common.h>
 
+#include <stdlib.h>
+
 void s_error(const char *hdr, ssize_t ret, ssize_t len, int err)
 {
     fprintf(stderr, "%s l:%ld/%ld [%d] %s",
@@ -74,4 +76,15 @@ void parse_cb(sasl_channel_binding_t *cb, char *buf, unsigned max, char *in)
     cb->critical = 0;
     cb->data = (unsigned char *)buf;
     cb->len = len;
+}
+
+/* The address the GSSAPI test client and server use.  Under
+ * socket_wrapper it's the fake interface 127.0.0.9 (runtests.py's hosts
+ * file and KDC use it).  Without the wrappers, T_ADDR overrides it:
+ * only Linux answers on all of 127.0.0.0/8. */
+const char *test_addr(void)
+{
+    const char *addr = getenv("T_ADDR");
+
+    return addr && *addr ? addr : "127.0.0.9";
 }

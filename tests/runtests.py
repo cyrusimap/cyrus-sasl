@@ -471,8 +471,11 @@ def setup_plain(testdir):
 
     # libsasl reads the plugin directory from SASL_PLUGINDIR (see
     # SASL_PLUGIN_PATH_ATTR in configure.ac).
+    # No socket_wrapper here, so use a real loopback address: only Linux
+    # answers on 127.0.0.9.
     sasldbenv = {'SASL_PLUGINDIR': os.path.join(testdir, '../../plugins/.libs'),
-                 'LD_LIBRARY_PATH' : os.path.join(testdir, '../../lib/.libs')}
+                 'LD_LIBRARY_PATH' : os.path.join(testdir, '../../lib/.libs'),
+                 'T_ADDR': '127.0.0.1'}
     sasldbenv.update(sanitizer_env())
 
     passwdprog = saslpasswd2_path(testdir)

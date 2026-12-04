@@ -229,6 +229,15 @@ int sasl_client_add_plugin(const char *plugname,
 
     for (lupe=0; lupe < plugcount; lupe++, pluglist++)
     {
+	if (_sasl_is_removed_mech(pluglist->mech_name)) {
+	    _sasl_log(NULL, SASL_LOG_WARN,
+		      "%s: %s is no longer supported; not loading it",
+		      plugname, pluglist->mech_name);
+	    if (pluglist->mech_free)
+		pluglist->mech_free(pluglist->glob_context, cmechlist->utils);
+	    continue;
+	}
+
 	mech = sasl_ALLOC(sizeof(cmechanism_t));
 	if (!mech) return SASL_NOMEM;
 

@@ -61,6 +61,10 @@ typedef struct sasl_utils {
     sasl_mutex_unlock_t *mutex_unlock;
     sasl_mutex_free_t *mutex_free;
 
+    /* Were the MD5 and HMAC-MD5 functions.  Kept so the members after
+     * them stay where 2.1.28 plugins expect them. */
+    void (*reserved_md5[8])(void);
+
     /* mechanism utility functions (same as above): */
     int (*mkchal)(sasl_conn_t *conn, char *buf, unsigned maxlen,
 		  unsigned hostflag);

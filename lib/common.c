@@ -2168,12 +2168,24 @@ _sasl_log (sasl_conn_t *conn,
 
 
 
+/* A plugin built for 2.1.28 or older called a removed MD5 function.
+ * Returning would leave it with an uncomputed digest, so stop.  CRAM-MD5
+ * and DIGEST-MD5, the ones we shipped, are never loaded (see
+ * _sasl_is_removed_mech()). */
+static void _sasl_removed_md5(void)
+{
+    _sasl_log(NULL, SASL_LOG_ERR,
+              "plugin called a removed MD5 function; rebuild it");
+    abort();
+}
+
 /* Allocate and Init a sasl_utils_t structure */
 sasl_utils_t *
 _sasl_alloc_utils(sasl_conn_t *conn,
 		  sasl_global_callbacks_t *global_callbacks)
 {
   sasl_utils_t *utils;
+  size_t i;
   /* set util functions - need to do rest*/
   utils=sasl_ALLOC(sizeof(sasl_utils_t));
   if (utils==NULL)
@@ -2201,6 +2213,8 @@ _sasl_alloc_utils(sasl_conn_t *conn,
   utils->mutex_unlock = _sasl_mutex_utils.unlock;
   utils->mutex_free = _sasl_mutex_utils.free;
 
+  for (i = 0; i < sizeof(utils->reserved_md5) / sizeof(utils->reserved_md5[0]); i++)
+      utils->reserved_md5[i] = &_sasl_removed_md5;
   utils->mkchal = &sasl_mkchal;
   utils->utf8verify = &sasl_utf8verify;
   utils->rand=&sasl_rand;
@@ -2584,6 +2598,16 @@ int sasl_listmech(sasl_conn_t *conn,
     }
     
     PARAMERROR(conn);
+}
+
+/* Mechanisms removed since 2.1.28 whose old plugins call the MD5 functions
+ * that sasl_utils_t no longer provides.  Their reserved slots abort, so a
+ * leftover copy must not be offered. */
+int _sasl_is_removed_mech(const char *mech_name)
+{
+    return mech_name &&
+        (!strcasecmp(mech_name, "CRAM-MD5") ||
+         !strcasecmp(mech_name, "DIGEST-MD5"));
 }
 
 int _sasl_is_equal_mech(const char *req_mech,

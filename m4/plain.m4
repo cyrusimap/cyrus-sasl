@@ -3,7 +3,7 @@ dnl Check for PLAIN (and therefore crypt)
 AC_DEFUN([SASL_PLAIN_CHK],[
 
 dnl PLAIN
- AC_ARG_ENABLE(plain, [  --enable-plain          enable PLAIN authentication [yes] ],
+ AC_ARG_ENABLE(plain, [AS_HELP_STRING([--disable-plain], [disable PLAIN authentication])],
   plain=$enableval,
   plain=yes)
 

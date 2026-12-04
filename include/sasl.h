@@ -470,7 +470,7 @@ typedef int sasl_verifyfile_t(void *context,
 
 /* getconfpath callback -- this allows applications to specify the
  * search path for config files (by default, taken from the
- * SASL_CONF_PATH environment variable). Separate directories with ':'
+ * SASL_CONFDIR environment variable). Separate directories with ':'
  * on Unix-like systems and ';' on Windows.
  * inputs:
  *  context     -- getconfpath context from the callback record

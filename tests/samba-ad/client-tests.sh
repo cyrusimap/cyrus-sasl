@@ -54,7 +54,7 @@ bind() {
     local args=(-H "$url" -Y GSS-SPNEGO -N)
     [ -n "$secprops" ] && args+=(-O "$secprops")
 
-    out=$(LD_LIBRARY_PATH=/opt/$build/lib SASL_PATH=/opt/$build/lib/sasl2 \
+    out=$(LD_LIBRARY_PATH=/opt/$build/lib SASL_PLUGINDIR=/opt/$build/lib/sasl2 \
           timeout 30 ldapwhoami "${args[@]}" 2>&1)
     rc=$?
     ssf=$(sed -n 's/^SASL SSF: //p' <<<"$out" | head -1)

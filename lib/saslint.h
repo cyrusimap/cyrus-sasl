@@ -105,7 +105,7 @@
 # endif /* WIN32 */
 #endif
 
-/* : Define directory delimiter in SASL_PATH/SASL_CONF_PATH variables */
+/* : Define directory delimiter in SASL_PLUGINDIR/SASL_CONFDIR variables */
 #ifdef WIN32
 #define PATHS_DELIMITER	';'
 #else

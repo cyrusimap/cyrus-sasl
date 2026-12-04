@@ -7,6 +7,8 @@ Authentication Mechanisms
 Mechanisms
 ==========
 
+.. _MECH-ANONYMOUS:
+
 ANONYMOUS
 ---------
 
@@ -29,6 +31,8 @@ should be disabled by default, since it lets anyone log in. To turn it off:
   leaving out ANONYMOUS; or
 * don't install the ANONYMOUS plugin (``libanonymous``).
 
+.. _MECH-EXTERNAL:
+
 EXTERNAL
 --------
 
@@ -40,6 +44,8 @@ For example, the client cannot assume that the server will use the credentials t
 
 .. note::
    The server will not offer EXTERNAL unless other credentials are already available in the session, such as a client certificate used in establishing a TLS connection.
+
+.. _MECH-GS2:
 
 GS2
 -----
@@ -60,6 +66,8 @@ Not sure how to get GSSAPI going? Check out our :ref:`GSSAPI configuration guide
    Content needed here
 
 
+.. _MECH-GSS-SPNEGO:
+
 GSS-SPNEGO
 ----------
 
@@ -78,6 +86,8 @@ Defined in :rfc:`4616`
 This is the simplest mechanism.
 The users authentication details are transmitted in plain text.
 This mechanism should not be provided unless an encrypted link is in use - typically after TLS has been negotiated.
+
+.. _MECH-SCRAM:
 
 SCRAM
 -----

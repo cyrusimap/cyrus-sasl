@@ -57,26 +57,10 @@
 #define L_DEBUG			LOG_DEBUG
 
 
-/* some magic to grab function names */
-#ifdef HAVE_FUNC
-# define L_FUNC __func__
-# define HAVE_L_FUNC 1
-#elif defined(HAVE_PRETTY_FUNCTION)
-# define L_FUNC __PRETTY_FUNCTION__
-# define HAVE_L_FUNC 1
-#elif defined(HAVE_FUNCTION)
-# define L_FUNC __FUNCTION__
-# define HAVE_L_FUNC 1
-#else
-# define L_FUNC ""
-# undef HAVE_L_FUNC
-#endif
-
-#ifdef HAVE_L_FUNC
-# define L_STDERR_FORMAT        "saslauthd[%d] :%-16s: %s\n"
-#else
-# define L_STDERR_FORMAT        "saslauthd[%d] :%s%s\n"
-#endif 
+/* The calling function's name, for log messages.  configure never
+ * defined HAVE_FUNC, so names were blank; __func__ is C99. */
+#define L_FUNC			__func__
+#define L_STDERR_FORMAT		"saslauthd[%d] :%-16s: %s\n"
 
 
 /* utils.c */

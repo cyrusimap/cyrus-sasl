@@ -95,6 +95,14 @@ auth_getpwent (
 	}
     }
 
+    /* An empty hash means no password is needed: never for saslauthd. */
+    if (!*pw->pw_passwd) {
+	if (flags & VERBOSE) {
+	    syslog(LOG_DEBUG, "DEBUG: auth_getpwent: %s: no password set", login);
+	}
+	RETURN("NO Incorrect password");
+    }
+
     crpt_passwd = crypt(password, pw->pw_passwd);
     if (!crpt_passwd || strcmp(pw->pw_passwd, (const char *)crpt_passwd)) {
 	if (flags & VERBOSE) {

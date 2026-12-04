@@ -565,7 +565,7 @@ int sasl_client_new(const char *service,
   }
 
   if (conn->mech_list == NULL) {
-      sasl_seterror(*pconn, 0, "No worthy mechs found");
+      sasl_seterror(*pconn, 0, "No client mechanisms loaded or allowed by client_mech_list");
       result = SASL_NOMECH;
       goto failed_client_new;
   }
@@ -779,6 +779,7 @@ int sasl_client_start(sasl_conn_t *conn,
     sasl_client_conn_t *c_conn = (sasl_client_conn_t *) conn;
     char *ordered_mechs = NULL, *name;
     cmechanism_t *m = NULL, *bestm = NULL;
+    const char *why = NULL;
     size_t i, list_len, name_len;
     sasl_ssf_t minssf = 0;
     int result, server_can_cb = 0;
@@ -855,12 +856,16 @@ int sasl_client_start(sasl_conn_t *conn,
 	    }
 
 	    /* Do we have the prompts for it? */
-	    if (!have_prompts(conn, m->m.plug))
+	    if (!have_prompts(conn, m->m.plug)) {
+		why = "a callback it needs is missing";
 		break;
+	    }
 
 	    /* Is it strong enough? */
-	    if (minssf > m->m.plug->max_ssf)
+	    if (minssf > m->m.plug->max_ssf) {
+		why = "its max SSF is below min_ssf";
 		break;
+	    }
 
 	    myflags = conn->props.security_flags;
 
@@ -877,28 +882,33 @@ int sasl_client_start(sasl_conn_t *conn,
 
 	    /* Does it meet our security properties? */
 	    if (((myflags ^ m->m.plug->security_flags) & myflags) != 0) {
+		why = "it lacks a required security flag";
 		break;
 	    }
 
 	    /* Can we meet it's features? */
 	    if (cbindingdisp == SASL_CB_DISP_USED &&
 		!(m->m.plug->features & SASL_FEAT_CHANNEL_BINDING)) {
+		why = "channel binding is required and it can't bind";
 		break;
 	    }
 
 	    if ((m->m.plug->features & SASL_FEAT_NEEDSERVERFQDN)
 		&& !conn->serverFQDN) {
+		why = "it needs the server's FQDN, which wasn't given";
 		break;
 	    }
 
 	    /* Can it meet our features? */
 	    if ((conn->flags & SASL_NEED_PROXY) &&
 		!(m->m.plug->features & SASL_FEAT_ALLOWS_PROXY)) {
+		why = "SASL_NEED_PROXY is set and it can't proxy";
 		break;
 	    }
 
 	    if ((conn->flags & SASL_NEED_HTTP) &&
 		!(m->m.plug->features & SASL_FEAT_SUPPORTS_HTTP)) {
+		why = "SASL_NEED_HTTP is set and it doesn't support HTTP";
 		break;
 	    }
 
@@ -915,10 +925,18 @@ int sasl_client_start(sasl_conn_t *conn,
 	    bestm = m;
 	    break;
 	}
+
+	/* Say why: "No worthy mechs found" alone doesn't (#872). */
+	if (why) {
+	    _sasl_log(conn, SASL_LOG_DEBUG,
+		      "sasl_client_start: skipping %s: %s",
+		      m->m.plug->mech_name, why);
+	    why = NULL;
+	}
     }
 
     if (bestm == NULL) {
-	sasl_seterror(conn, 0, "No worthy mechs found");
+	sasl_seterror(conn, 0, "No worthy mechs found (log_level 5 logs why)");
 	result = SASL_NOMECH;
 	goto done;
     }

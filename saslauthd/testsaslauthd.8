@@ -7,10 +7,16 @@
 .SH NAME
 testsaslauthd \- a test tool for saslauthd
 .SH SYNOPSIS
-.B testsaslauthd -u username -p password
+.B testsaslauthd -u username [-p password]
               [-r realm] [-s servicename]
               [-f socket path] [-R repeatnum]
 
 .SH DESCRIPTION
 This tool is for testing the saslauthd daemon. Do not use it unless you 
 know what you are doing. Read the source code if you need more information.
+
+Without
+.BR -p ,
+it prompts for the password and doesn't echo it.  A password given with
+.B -p
+is visible to other users in the process list.

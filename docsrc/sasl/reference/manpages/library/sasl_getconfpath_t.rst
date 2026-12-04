@@ -25,7 +25,7 @@ Description
     **sasl_getconfpath_t()** is used if the  application  wishes  to
     use a different location for the SASL configuration files.
     If this callback is not used  SASL  will  either  use  the
-    location  in the environment variable SASL_CONF_PATH (provided
+    location  in the environment variable SASL_CONFDIR (provided
     we are not SUID or SGID) or `/etc/sasl2` by default.
 
     On success, the callback sets ``*path`` to the configuration search path.

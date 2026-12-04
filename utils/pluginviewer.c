@@ -339,6 +339,11 @@ list_installed_auxprop_mechanisms (
 	return;
     }
 
+    /* Some auxprop plugins, such as macOS's, have no name. */
+    if (m->name == NULL) {
+	return;
+    }
+
     if (*list_of_mechs == NULL) {
 	*list_of_mechs = strdup(m->name);
     } else {

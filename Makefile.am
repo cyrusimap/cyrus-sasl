@@ -115,19 +115,8 @@ dist_man3_MANS = \
     man/sasl_user_exists.3 \
     man/sasl_verifyfile_t.3
 
-%.1: man/.sphinx-build.stamp
-	@$(MKDIR_P) $(@D)
-	$(AM_V_GEN)touch $@
-
-%.3: man/.sphinx-build.stamp
-	@$(MKDIR_P) $(@D)
-	$(AM_V_GEN)touch $@
-
-%.5: man/.sphinx-build.stamp
-	@$(MKDIR_P) $(@D)
-	$(AM_V_GEN)touch $@
-
-%.8: man/.sphinx-build.stamp
+# An explicit rule, not a pattern rule: BSD make has no pattern rules.
+$(dist_man3_MANS): man/.sphinx-build.stamp
 	@$(MKDIR_P) $(@D)
 	$(AM_V_GEN)touch $@
 

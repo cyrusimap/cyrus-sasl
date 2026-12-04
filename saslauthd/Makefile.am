@@ -3,7 +3,7 @@ sbin_PROGRAMS	= saslauthd testsaslauthd
 EXTRA_PROGRAMS  = saslcache
 
 LTLIBOBJS = @LTLIBOBJS@
-LTLIBOBJS_FULL = $(addprefix ${top_srcdir}/lib/,${LTLIBOBJS})
+LTLIBOBJS_FULL = @SASLAUTHD_LTLIBOBJS@
 CRYPTO_COMPAT_OBJS = $(top_builddir)/common/libcrypto_compat.la
 if AUTH_SASLDB
 LIBSASLDB_OBJS = $(top_builddir)/sasldb/libsasldb.la

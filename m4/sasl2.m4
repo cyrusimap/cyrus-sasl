@@ -7,8 +7,9 @@ AC_DEFUN([SASL_GSSAPI_CHK],
 [AC_REQUIRE([SASL2_CRYPT_CHK])
 AC_REQUIRE([CMU_SOCKETS])
 AC_ARG_ENABLE([gssapi],
-              [AC_HELP_STRING([--enable-gssapi=<DIR>],
-                              [enable GSSAPI authentication [yes]])],
+              [AS_HELP_STRING([--enable-gssapi=DIR],
+                              [use the GSS library in DIR; --disable-gssapi
+                               builds without GSSAPI (default: enabled)])],
               [gssapi=$enableval],
               [gssapi=yes])
 AC_ARG_WITH([gss_impl],

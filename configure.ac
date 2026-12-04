@@ -73,7 +73,7 @@ AC_ARG_ENABLE(cmulocal,
               enable_cmulocal=no)
 
 AC_ARG_ENABLE(sample,
-              [AS_HELP_STRING([--enable-sample],[compile sample code [[yes]]])],
+              [AS_HELP_STRING([--disable-sample],[don't compile the sample code])],
               [],
               enable_sample=yes)
 
@@ -150,7 +150,7 @@ fi
 AC_SUBST(SASL_STATIC_LIB)
 SASL_STATIC_LIBS=
 
-AC_ARG_ENABLE(staticdlopen, [  --enable-staticdlopen   try dynamic plugins when we are a static libsasl [[no]] ],
+AC_ARG_ENABLE(staticdlopen, [AS_HELP_STRING([--enable-staticdlopen], [try dynamic plugins when libsasl is static])],
                 enable_staticdlopen=$enableval,
                 enable_staticdlopen=no)
 
@@ -213,7 +213,7 @@ dnl we extracted this to config/sasldb.m4
 SASL_DB_PATH_CHECK()
 SASL_DB_CHECK()
 
-AC_ARG_ENABLE(keep_db_open, [  --enable-keep-db-open   keep handle to DB open for improved performance [[no]] ],
+AC_ARG_ENABLE(keep_db_open, [AS_HELP_STRING([--enable-keep-db-open], [keep the sasldb handle open, for performance])],
                 keep_db_open=$enableval,
                 keep_db_open=no)
 
@@ -342,7 +342,7 @@ if test "$with_ipctype" = "doors"; then
 fi
 AC_SUBST(LIB_DOOR)
 
-AC_ARG_ENABLE(alwaystrue, [  --enable-alwaystrue     enable the alwaystrue password verifier (discouraged)],
+AC_ARG_ENABLE(alwaystrue, [AS_HELP_STRING([--enable-alwaystrue], [enable the alwaystrue password verifier (discouraged)])],
 		enable_alwaystrue=$enableval,
 		enable_alwaystrue=no)
 if test "$enable_alwaystrue" = yes; then
@@ -352,7 +352,7 @@ AC_MSG_CHECKING(if I should include the alwaystrue verifier)
 AC_MSG_RESULT($enable_alwaystrue)
 
 dnl sasl_checkapop support
-AC_ARG_ENABLE(checkapop, [  --enable-checkapop      enable use of sasl_checkapop [[yes]] ],
+AC_ARG_ENABLE(checkapop, [AS_HELP_STRING([--disable-checkapop], [disable sasl_checkapop])],
   checkapop=$enableval,
   checkapop=yes)
 
@@ -414,7 +414,7 @@ AM_CONDITIONAL([HAVE_OPENSSL], [test "$with_crypto" = openssl])
 AM_CONDITIONAL([HAVE_CNG], [test "$with_crypto" = cng])
 
 dnl SCRAM
-AC_ARG_ENABLE(scram, [  --enable-scram            enable SCRAM authentication [[yes]] ],
+AC_ARG_ENABLE(scram, [AS_HELP_STRING([--disable-scram], [disable SCRAM authentication])],
   scram=$enableval,
   scram=yes)
 
@@ -516,7 +516,7 @@ if test "$gssapi" != "no"; then
   fi
 
   AC_MSG_CHECKING(to use mutexes aroung GSS calls)
-  AC_ARG_ENABLE(gss_mutexes, [  --enable-gss_mutexes     use mutexes around calls to the GSS library],
+  AC_ARG_ENABLE(gss_mutexes, [AS_HELP_STRING([--enable-gss-mutexes], [use mutexes around calls to the GSS library (default: yes with MIT Kerberos)])],
                 use_gss_mutexes=$enableval,
                 use_gss_mutexes=$mutex_default)
   if test $use_gss_mutexes = "yes"; then
@@ -525,7 +525,7 @@ if test "$gssapi" != "no"; then
   AC_MSG_RESULT($use_gss_mutexes)
 
   AC_MSG_CHECKING(to use GSS delgation with ccache store)
-  AC_ARG_ENABLE(gss_ccache, [  --enable-gss-ccache       allow delegation of cached credentials],
+  AC_ARG_ENABLE(gss_ccache, [AS_HELP_STRING([--enable-gss-ccache], [allow delegation of cached credentials (default: yes if the GSS library has gss_store_cred_into)])],
                 use_gss_ccache=$enableval,
                 use_gss_ccache=$ccache_default)
 
@@ -535,7 +535,7 @@ if test "$gssapi" != "no"; then
   AC_MSG_RESULT($use_gss_ccache)
 
   AC_MSG_CHECKING(to use GSS service keytab loading with gss_acquire_cred_from)
-  AC_ARG_ENABLE(gss_load_from, [  --enable-gss-load-from  allow GSSProxy friendly keytab load],
+  AC_ARG_ENABLE(gss_load_from, [AS_HELP_STRING([--enable-gss-load-from], [load keytabs in a GSSProxy-friendly way (default: yes if the GSS library has gss_acquire_cred_from)])],
                 use_gss_load_from=$enableval,
                 use_gss_load_from=$load_from_default)
 
@@ -547,7 +547,7 @@ fi
 
 SASL2_CRYPT_CHK
 
-AC_ARG_ENABLE(sia, [  --enable-sia            enable SIA authentication [no] ],
+AC_ARG_ENABLE(sia, [AS_HELP_STRING([--enable-sia], [enable SIA authentication])],
   sia=$enableval,
   sia=no)
 LIB_SIA=""
@@ -561,7 +561,7 @@ if test "$sia" != no; then
 fi
 AC_SUBST(LIB_SIA)
 
-AC_ARG_ENABLE(auth-sasldb, [  --enable-auth-sasldb    enable experimental SASLdb authentication module [no] ],
+AC_ARG_ENABLE(auth-sasldb, [AS_HELP_STRING([--enable-auth-sasldb], [enable the experimental saslauthd sasldb module])],
   authsasldb=$enableval,
   authsasldb=no)
 if test "$authsasldb" != no; then
@@ -571,7 +571,7 @@ if test "$authsasldb" != no; then
 fi
 AM_CONDITIONAL(AUTH_SASLDB, test "$authsasldb" != no)
 
-AC_ARG_ENABLE(httpform, [  --enable-httpform       enable HTTP form authentication [[no]] ],
+AC_ARG_ENABLE(httpform, [AS_HELP_STRING([--enable-httpform], [enable HTTP form authentication])],
   httpform=$enableval,
   httpform=no)
 if test "$httpform" != no; then
@@ -633,7 +633,7 @@ dnl PLAIN
 SASL_PLAIN_CHK
 
 dnl ANONYMOUS
-AC_ARG_ENABLE(anon, [  --enable-anon           enable ANONYMOUS authentication [[yes]] ],
+AC_ARG_ENABLE(anon, [AS_HELP_STRING([--disable-anon], [disable ANONYMOUS authentication])],
   anon=$enableval,
   anon=yes)
 
@@ -736,7 +736,7 @@ dnl
 dnl doesn't require mysql or postgres if --disable-sql is chosen
 dnl requires at least one (but not both) if --enable-sql is chosen
 
-AC_ARG_ENABLE(sql, [  --enable-sql            enable SQL auxprop [[no]] ],
+AC_ARG_ENABLE(sql, [AS_HELP_STRING([--enable-sql], [enable the SQL auxprop plugin])],
   sql=$enableval,
   sql=no)
 
@@ -1049,7 +1049,7 @@ if test "$enable_shared" = yes; then
 fi
 
 dnl LDAPDB
-AC_ARG_ENABLE(ldapdb, [  --enable-ldapdb         enable LDAPDB plugin [no] ],
+AC_ARG_ENABLE(ldapdb, [AS_HELP_STRING([--enable-ldapdb], [enable the LDAPDB plugin])],
   ldapdb=$enableval,
   ldapdb=no)
 AC_MSG_CHECKING(LDAPDB)
@@ -1127,7 +1127,7 @@ AC_SUBST(configdir)
 building_for_macosx=no
 case "$host_os" in
         darwin*)
-AC_ARG_ENABLE(macos-framework, [  --disable-macos-framework       disable building and installing replacement SASL2 Framework for MacOS X-provided SASL Framework [[no]]],building_for_macosx=$enableval,building_for_macosx=yes)
+AC_ARG_ENABLE(macos-framework, [AS_HELP_STRING([--disable-macos-framework], [don't build and install a SASL2 framework to replace macOS's])],building_for_macosx=$enableval,building_for_macosx=yes)
         ;;
 esac
 AM_CONDITIONAL(MACOSX, test "$building_for_macosx" = yes)

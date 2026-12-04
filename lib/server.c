@@ -333,10 +333,13 @@ static void server_dispose(sasl_conn_t *pconn)
 	s_conn->mech_contexts = NULL;
     }
   
-    _sasl_free_utils(&s_conn->sparams->utils);
+    /* sparams can be missing when sasl_server_new() failed. */
+    if (s_conn->sparams) {
+	_sasl_free_utils(&s_conn->sparams->utils);
 
-    if (s_conn->sparams->propctx) {
-	prop_dispose(&s_conn->sparams->propctx);
+	if (s_conn->sparams->propctx) {
+	    prop_dispose(&s_conn->sparams->propctx);
+	}
     }
 
     if (s_conn->appname) {
@@ -1085,8 +1088,10 @@ int sasl_server_new(const char *service,
 
   /* make sparams */
   serverconn->sparams=sasl_ALLOC(sizeof(sasl_server_params_t));
-  if (serverconn->sparams==NULL)
-      MEMERROR(*pconn);
+  if (serverconn->sparams==NULL) {
+      result = SASL_NOMEM;
+      goto done_error;
+  }
 
   memset(serverconn->sparams, 0, sizeof(sasl_server_params_t));
 
@@ -1105,7 +1110,9 @@ int sasl_server_new(const char *service,
       result = SASL_NOMEM;
       goto done_error;
   }
-  
+  /* Here, so server_dispose() frees it on error. */
+  serverconn->sparams->utils = utils;
+
   utils->checkpass = &_sasl_checkpass;
 
   /* Setup the propctx -> We'll assume the default size */
@@ -1139,6 +1146,8 @@ int sasl_server_new(const char *service,
 
   if (user_realm) {
       result = _sasl_strdup(user_realm, &serverconn->user_realm, NULL);
+      if (result != SASL_OK)
+	  goto done_error;
       serverconn->sparams->urlen = (unsigned) strlen(user_realm);
       serverconn->sparams->user_realm = serverconn->user_realm;
   } else {
@@ -1155,8 +1164,6 @@ int sasl_server_new(const char *service,
     getopt(context, NULL, "mech_list", &mlist, NULL);
   }
   serverconn->sparams->log_level = log_level ? atoi(log_level) : SASL_LOG_ERR;
-
-  serverconn->sparams->utils = utils;
 
   if (auto_trans &&
       (*auto_trans == '1' || *auto_trans == 'y' || *auto_trans == 't' ||
@@ -1186,7 +1193,10 @@ int sasl_server_new(const char *service,
 	  }
 	  if (mptr) {
 	      mechanism_t *new = sasl_ALLOC(sizeof(mechanism_t));
-	      if (!new) return SASL_NOMEM;
+	      if (!new) {
+		  result = SASL_NOMEM;
+		  goto done_error;
+	      }
 
 	      memcpy(&new->m, &mptr->m, sizeof(server_sasl_mechanism_t));
 	      new->next = NULL;
@@ -1220,7 +1230,9 @@ int sasl_server_new(const char *service,
   if(result == SASL_OK) return SASL_OK;
 
  done_error:
-  _sasl_conn_dispose(*pconn);
+  /* server_dispose(), not just _sasl_conn_dispose(): sparams, utils,
+   * propctx, appname, user_realm and mech_list are ours. */
+  server_dispose(*pconn);
   sasl_FREE(*pconn);
   *pconn = NULL;
   return result;

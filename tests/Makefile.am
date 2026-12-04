@@ -80,6 +80,9 @@ t_initrace_LDADD = $(COMMON_LDADD)
 t_oldplug_SOURCES = t_oldplug.c
 t_oldplug_LDADD = $(COMMON_LDADD)
 
+t_connerr_SOURCES = t_connerr.c
+t_connerr_LDADD = $(COMMON_LDADD)
+
 check_PROGRAMS = t_crypto \
 	t_gssapi_cli \
 	t_gssapi_srv \
@@ -87,12 +90,13 @@ check_PROGRAMS = t_crypto \
 	t_cli \
 	t_initrace \
 	t_oldplug \
+	t_connerr \
 	$(NULL)
 
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto t_oldplug
+TESTS = t_crypto t_oldplug t_connerr
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

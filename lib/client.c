@@ -486,19 +486,23 @@ int sasl_client_new(const char *service,
   conn->mech = NULL;
 
   conn->cparams=sasl_ALLOC(sizeof(sasl_client_params_t));
-  if (conn->cparams==NULL) 
-      MEMERROR(*pconn);
+  if (conn->cparams==NULL) {
+      result = SASL_NOMEM;
+      goto failed_client_new;
+  }
   memset(conn->cparams,0,sizeof(sasl_client_params_t));
 
   result = _sasl_conn_init(*pconn, service, flags, SASL_CONN_CLIENT,
 			   &client_idle, serverFQDN,
 			   iplocalport, ipremoteport,
 			   prompt_supp, &global_callbacks_client);
-  if (result != SASL_OK) RETURN_VAL(*pconn, result);
-  
+  if (result != SASL_OK)
+      goto failed_client_new;
+
   utils = _sasl_alloc_utils(*pconn, &global_callbacks_client);
   if (utils == NULL) {
-      MEMERROR(*pconn);
+      result = SASL_NOMEM;
+      goto failed_client_new;
   }
   
   utils->conn= *pconn;
@@ -582,11 +586,13 @@ int sasl_client_new(const char *service,
   if (result == SASL_OK) return SASL_OK;
 
 failed_client_new:
-  /* result isn't SASL_OK */
-  _sasl_conn_dispose(*pconn);
+  /* result isn't SASL_OK.  client_dispose(), not just
+   * _sasl_conn_dispose(): cparams, utils and mech_list are ours. */
+  client_dispose(*pconn);
   sasl_FREE(*pconn);
   *pconn = NULL;
-  _sasl_log(NULL, SASL_LOG_ERR, "Out of memory in sasl_client_new");
+  if (result == SASL_NOMEM)
+      _sasl_log(NULL, SASL_LOG_ERR, "Out of memory in sasl_client_new");
   return result;
 }
 

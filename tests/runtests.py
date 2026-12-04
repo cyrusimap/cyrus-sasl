@@ -478,9 +478,11 @@ def setup_plain(testdir):
     passwdprog = saslpasswd2_path(testdir)
 
     echo = subprocess.Popen(('echo', '1234567'), stdout=subprocess.PIPE)
+    # Options before the user name: BSD getopt() stops at the first
+    # non-option argument.
     subprocess.check_call([
-        passwdprog, "-f", sasldbfile, "-c", "test",
-        "-u", "host.realm.test", "-p"
+        passwdprog, "-f", sasldbfile, "-c", "-u", "host.realm.test", "-p",
+        "test"
         ], stdin=echo.stdout, env=sasldbenv, timeout=5)
 
     return (sasldbfile, sasldbenv)

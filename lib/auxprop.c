@@ -1106,7 +1106,7 @@ _sasl_print_mechanism (sasl_auxprop_plug_t *m,
     }
 
     /* Process the mechanism */
-    printf ("Plugin \"%s\" ", m->name);
+    printf ("Plugin \"%s\" ", m->name ? m->name : "(unnamed)");
 
 #ifdef NOT_YET
     switch (m->condition) {
@@ -1190,7 +1190,9 @@ int auxprop_plugin_info (
 		m = auxprop_head; /* m point to beginning of the list */
 
 		while (m != NULL) {
-		    if (strcasecmp (cur_mech, m->plug->name) == 0) {
+		    /* Names are optional; the lookup code checks too. */
+		    if (m->plug->name &&
+			strcasecmp (cur_mech, m->plug->name) == 0) {
 			memcpy (&plug_data, m->plug, sizeof(plug_data));
 
 			info_cb (&plug_data, SASL_INFO_LIST_MECH, info_cb_rock);

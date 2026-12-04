@@ -1,13 +1,24 @@
-Why does CyrusSasl store plaintext passwords in its databases?
---------------------------------------------------------------
+.. _faq-plaintext:
 
-To operate with the SCRAM mechanism, Cyrus SASL 
-stores plaintext versions of the passwords in its secret database (an 
-AuxpropPlugin). 
+Why does Cyrus SASL store plaintext passwords in its databases?
+---------------------------------------------------------------
 
-This is typically regarded as insecure practice, however the alternative 
-is not much better. For SCRAM to function, it must 
-have a plaintext equivalent locally in order to confirm the hash that 
-actually goes across a wire. This, if these equivalents were 
-compromised, it is trivially easy for an attacker to have access to any 
-account on the system. 
+By default, setting a password (with ``saslpasswd2`` or
+``sasl_setpass()``) stores it in plaintext as ``userPassword``, because
+PLAIN and SCRAM can both use it.
+
+SCRAM doesn't need it.  With :option:`scram_secret_generate` set, SCRAM
+also stores a salted, iterated secret (``authPassword``) and
+authenticates with that.  To store no plaintext at all, set the option
+for the program that sets passwords and pass ``-n`` to ``saslpasswd2``
+(``SASL_SET_NOPLAIN`` for ``sasl_setpass()``).  Raise
+:option:`scram_iteration_counter` to make stored secrets slower to
+attack.
+
+SCRAM's stored secret is still a password equivalent for the server:
+anyone who steals it can pose as the server, though not log in as the
+user.  Protect the database either way.
+
+PLAIN checked against the database, and the ``auxprop`` password check,
+need ``userPassword``.  A server that stores no plaintext must check
+PLAIN passwords some other way, such as saslauthd.

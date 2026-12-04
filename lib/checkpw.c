@@ -118,12 +118,14 @@
  *
  * where <secret> = MD5(<salt>, "sasldb", <pass>)
  */
+#define PLAIN_SECRET_LEN (16 + 1 + 16)
+
 static int _sasl_make_plain_secret(const char *salt, 
 				   const char *passwd, size_t passlen,
 				   sasl_secret_t **secret)
 {
     EVP_MD_CTX *ctx;
-    unsigned sec_len = 16 + 1 + 16; /* salt + "\0" + hash */
+    unsigned sec_len = PLAIN_SECRET_LEN; /* salt + "\0" + hash */
     unsigned char hash[EVP_MAX_MD_SIZE];
     unsigned hash_len = 0;
     int ok;
@@ -186,7 +188,8 @@ static int password_equal(const char *stored, const char *passwd)
     size_t plen = strlen(passwd);
 
     if (slen != plen) {
-	/* Do the same work as a match so a wrong length isn't faster. */
+	/* Lengths differ: compare passwd with itself so a wrong length
+	 * takes as long as a wrong password.  stored isn't compared. */
 	secret_equal(passwd, passwd, plen);
 	return 0;
     }
@@ -274,7 +277,15 @@ static int auxprop_verify_password(sasl_conn_t *conn,
 	      && auxprop_values[1].values[0]) {
 	const char *db_secret = auxprop_values[1].values[0];
 	sasl_secret_t *construct;
-	
+
+	/* Both the salt and the compare read PLAIN_SECRET_LEN bytes of
+	 * the stored secret, so make sure it's exactly that long. */
+	if (auxprop_values[1].nvalues != 1
+	    || auxprop_values[1].valsize != PLAIN_SECRET_LEN) {
+	    ret = SASL_BADAUTH;
+	    goto done;
+	}
+
 	ret = _sasl_make_plain_secret(db_secret, passwd,
 				      strlen(passwd),
 				      &construct);

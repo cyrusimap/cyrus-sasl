@@ -26,7 +26,7 @@ Description
     different  location  for  the  SASL mechanism drivers (the
     shared library files). If this callback is not used SASL
     will either use the location in the environment variable
-    SASL_PATH or `/usr/lib/sasl2` by default.
+    SASL_PLUGINDIR or `/usr/lib/sasl2` by default.
 
 
 Return Value

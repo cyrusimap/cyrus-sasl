@@ -55,7 +55,7 @@ If you are upgrading from Cyrus SASLv1, please see :ref:`upgrade guide <upgradin
 Please see the :ref:`installation guide <installation>` for instructions
 on how to install this package.
 
-Note that the library can use the environment variable SASL_PATH to locate the
+Note that the library can use the environment variable SASL_PLUGINDIR to locate the
 directory where the mechanisms are; this should be a colon-separated
 list of directories containing plugins.  Otherwise it will default to the
 value of ``--with-plugindir`` as supplied to ``configure`` (which

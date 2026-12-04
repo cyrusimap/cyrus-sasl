@@ -41,7 +41,7 @@ Are you `upgrading from Cyrus SASLv1`_?
 
 Please see the file install.php for instructions on how to install this package.
 
-Note that the library can use the environment variable SASL_PATH to locate the directory where the mechanisms are; this should be a colon-separated list of directories containing plugins. Otherwise it will default to the value of `--with-plugindir` as supplied to `configure` (which itself defaults to `/usr/local/lib`).
+Note that the library can use the environment variable SASL_PLUGINDIR to locate the directory where the mechanisms are; this should be a colon-separated list of directories containing plugins. Otherwise it will default to the value of `--with-plugindir` as supplied to `configure` (which itself defaults to `/usr/local/lib`).
 
 Extra information for :ref:`Mac OSX installation <install-macos>`.
 

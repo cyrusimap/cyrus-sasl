@@ -165,3 +165,37 @@ jobs:
           for m in ANONYMOUS PLAIN SCRAM-SHA-256 GSSAPI; do
             case "$mechs" in *" $m "*) ;; *) echo "missing $m"; exit 1 ;; esac
           done
+
+  # FreeBSD, in a VM: Clang with FreeBSD's libc, and BSD make rather
+  # than GNU make.  OpenSSL and Kerberos (MIT, since 15.0) are from base.
+  freebsd:
+    name: FreeBSD
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "15.1"
+          usesh: true
+          copyback: false
+          prepare: |
+            pkg install -y autoconf automake libtool pkgconf lmdb icu python3
+          run: |
+            set -e
+            # The VM's files aren't copied back, so show the logs here.
+            show_logs() {
+              tail -n 100 config.log 2>/dev/null || true
+              find tests/.tests -type f -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; \
+                2>/dev/null || true
+            }
+            trap 'show_logs' EXIT
+            NOCONFIGURE=1 ./autogen.sh
+            ./configure --with-dblib=lmdb --with-icu \
+              CPPFLAGS=-I/usr/local/include LDFLAGS=-L/usr/local/lib
+            make -j"$(sysctl -n hw.ncpu)"
+            make check
+            trap - EXIT

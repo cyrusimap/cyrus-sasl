@@ -995,8 +995,12 @@ static int lak_user(
 	if (ISSET(realm))
 		strlcpy(lu->realm, realm, LAK_BUF_LEN);
 
-	if (ISSET(password))
-		strlcpy(lu->password, password, LAK_BUF_LEN);
+	/* Never bind with a truncated password. */
+	if (ISSET(password) &&
+	    strlcpy(lu->password, password, LAK_PASSWORD_LEN) >= LAK_PASSWORD_LEN) {
+		lak_user_free(lu);
+		return LAK_FAIL;
+	}
 	
 	*ret = lu;
 	return LAK_OK;

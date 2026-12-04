@@ -1254,6 +1254,13 @@ AC_SUBST(GETPID)
 LTLIBOBJS=`echo "$LIB@&t@OBJS" | sed 's,\.[[^.]]* ,.lo ,g;s,\.[[^.]]*$,.lo,'`
 AM_CONDITIONAL(BUILD_LIBOBJ, test "$LTLIBOBJS" != "")
 AC_SUBST(LTLIBOBJS)
+# saslauthd links the same replacement objects from lib/.  Prefix them
+# here: $(addprefix) is GNU make only.
+SASLAUTHD_LTLIBOBJS=
+for sasl_obj in $LTLIBOBJS; do
+  SASLAUTHD_LTLIBOBJS="$SASLAUTHD_LTLIBOBJS \${top_srcdir}/lib/$sasl_obj"
+done
+AC_SUBST(SASLAUTHD_LTLIBOBJS)
 
 AC_C_CONST
 AC_C_INLINE

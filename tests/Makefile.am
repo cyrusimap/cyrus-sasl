@@ -147,7 +147,7 @@ if MACOSX
 # skip Mac OSX for now
 else
 	T_PLUGINDIR=$(abs_top_builddir)/plugins/.libs ./t_initrace || test $$? -eq 77
-	$(srcdir)/runtests.py $(CHECKARGS)
+	$(PYTHON3) $(srcdir)/runtests.py $(CHECKARGS)
 endif
 
 # runtests.py works in .tests

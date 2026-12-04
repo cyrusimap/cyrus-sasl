@@ -2306,7 +2306,11 @@ static int gssapi_client_mech_step(void *conn_context,
             maj_stat = gss_set_cred_option(&min_stat, &client_creds,
                                            (gss_OID)GSS_KRB5_CRED_NO_CI_FLAGS_X,
                                             &empty_buffer);
-            if (GSS_ERROR(maj_stat)) {
+            /* The option is krb5's.  When SPNEGO can only use another
+             * mechanism, such as NTLM, it's unavailable, and that
+             * mechanism honors req_flags without it. */
+            if (GSS_ROUTINE_ERROR(maj_stat) != GSS_S_UNAVAILABLE &&
+                GSS_ERROR(maj_stat)) {
                 sasl_gss_seterror(text->utils, maj_stat, min_stat);
                 sasl_gss_free_context_contents(text);
                 return SASL_FAIL;

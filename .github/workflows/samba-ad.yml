@@ -1,0 +1,39 @@
+name: Samba AD
+
+# GSS-SPNEGO against a real AD domain controller (Samba).  It reports
+# results in the job summary; it fails only if the setup fails.
+
+on:
+  pull_request:
+    paths:
+      - 'plugins/gssapi.c'
+      - 'plugins/gssapiv2_init.c'
+      - 'common/plugin_common.[ch]'
+      - 'tests/samba-ad/**'
+      - '.github/workflows/samba-ad.yml'
+  workflow_dispatch:
+    inputs:
+      refs:
+        description: 'Git refs to test, space-separated'
+        default: 'origin/master HEAD'
+
+permissions:
+  contents: read
+
+jobs:
+  samba-ad:
+    name: GSS-SPNEGO vs Samba AD
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run the binds
+        env:
+          ENGINE: docker
+          REFS: ${{ inputs.refs || format('origin/{0} HEAD', github.base_ref) }}
+        run: |
+          # shellcheck disable=SC2086
+          tests/samba-ad/run.sh $REFS

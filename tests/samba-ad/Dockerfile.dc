@@ -1,0 +1,11 @@
+# Samba AD domain controller for the GSS-SPNEGO tests.  See run.sh.
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      samba samba-ad-dc samba-ad-provision krb5-user winbind ldb-tools \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY dc-start.sh /usr/local/bin/dc-start.sh
+CMD ["/usr/local/bin/dc-start.sh"]

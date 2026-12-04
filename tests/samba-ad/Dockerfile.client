@@ -1,0 +1,16 @@
+# LDAP client for the GSS-SPNEGO tests.  See run.sh.
+#
+# Fedora, because its OpenLDAP tools link libsasl2.so.3, the soname our
+# build produces (Debian renames it libsasl2.so.2).  That lets
+# ldapwhoami load our library through LD_LIBRARY_PATH.
+FROM fedora:45
+
+RUN dnf -y install \
+      gcc make autoconf automake libtool pkgconf-pkg-config \
+      openssl-devel krb5-devel krb5-workstation \
+      openldap-clients gssntlmssp \
+ && dnf clean all
+
+COPY src/ /src/
+COPY build-sasl.sh client-tests.sh /usr/local/bin/
+RUN /usr/local/bin/build-sasl.sh

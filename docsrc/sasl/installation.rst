@@ -18,8 +18,23 @@ You can install Cyrus SASL via packages or via tarball.
 Tarball installation
 --------------------
 
-Fetch the latest Cyrus SASL tarball from
+Fetch the latest Cyrus SASL tarball and its ``.sig`` from
 https://github.com/cyrusimap/cyrus-sasl/releases
+
+Check the signature::
+
+    gpg --verify cyrus-sasl-2.1.28.tar.gz.sig cyrus-sasl-2.1.28.tar.gz
+
+These keys sign releases:
+
+* 2.1.28 and later: ``DEA1 999F 0CDB 1AAE BA00  1E0D BEE3 E3B4 D2F0 6546``
+* 2.1.27 and earlier: ``829F 339F 8C29 6FE8 0F40  9D93 E3D7 C118 C7B9 F46A``
+  (Partha Susarla)
+
+The holder of the older key signed the handoff to the newer one in
+`issue #710 <https://github.com/cyrusimap/cyrus-sasl/issues/710>`_.
+Fetch either key from a keyserver by its fingerprint, and check the
+fingerprint gpg prints, not just the key ID.
 
 Untar it then::
 

@@ -213,6 +213,14 @@ auth_shadow (
 	RETURN("NO Insufficient permission to access NIS authentication database (saslauthd)");
     }
 
+    /* An empty hash means no password is needed: never for saslauthd. */
+    if (!*sp->sp_pwdp) {
+	if (flags & VERBOSE) {
+	    syslog(LOG_DEBUG, "DEBUG: auth_shadow: %s: no password set", login);
+	}
+	RETURN("NO Incorrect password");
+    }
+
 #  ifdef _REENTRANT
     cdata.initialized = 0;
     cpw = crypt_r(password, sp->sp_pwdp, &cdata);
@@ -292,7 +300,10 @@ auth_shadow (
 	RETURN("NO Invalid username");
     }
   
-    if (!(cpw = crypt(password, upw->upw_passwd)) || (strcmp(upw->upw_passwd, (const char *)cpw) != 0)) {
+    /* An empty hash means no password is needed: never for saslauthd. */
+    if (!*upw->upw_passwd ||
+	!(cpw = crypt(password, upw->upw_passwd)) ||
+	(strcmp(upw->upw_passwd, (const char *)cpw) != 0)) {
 	if (flags & VERBOSE) {
 	    syslog(LOG_DEBUG, "auth_shadow: pw mismatch: %s != %s",
 		   password, upw->upw_passwd);

@@ -77,18 +77,24 @@ t_cli_LDADD = $(COMMON_LDADD)
 t_initrace_SOURCES = t_initrace.c
 t_initrace_LDADD = $(COMMON_LDADD)
 
+t_oauthbearer_SOURCES = t_oauthbearer.c
+t_oauthbearer_CPPFLAGS = $(AM_CPPFLAGS) \
+	-DT_BUILD_PLUGINDIR='"$(abs_top_builddir)/plugins/.libs"'
+t_oauthbearer_LDADD = $(COMMON_LDADD)
+
 check_PROGRAMS = t_crypto \
 	t_gssapi_cli \
 	t_gssapi_srv \
 	t_srv \
 	t_cli \
 	t_initrace \
+	t_oauthbearer \
 	$(NULL)
 
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto
+TESTS = t_crypto t_oauthbearer
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

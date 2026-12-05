@@ -1,6 +1,6 @@
 plugin_init="$1"
 # mechanism plugins
-for mech in anonymous scram gssapiv2 opaque plain gs2; do
+for mech in anonymous scram gssapiv2 opaque plain gs2 oauthbearer; do
     if [ ${plugin_init} = "${mech}_init.c" ];then
 
         echo "

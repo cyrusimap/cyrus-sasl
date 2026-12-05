@@ -96,6 +96,10 @@ extern SPECIFIC_CLIENT_PLUG_INIT_PROTO( gs2 );
 extern SPECIFIC_SERVER_PLUG_INIT_PROTO( opaque );
 extern SPECIFIC_CLIENT_PLUG_INIT_PROTO( opaque );
 #endif
+#ifdef STATIC_OAUTHBEARER
+extern SPECIFIC_SERVER_PLUG_INIT_PROTO( oauthbearer );
+extern SPECIFIC_CLIENT_PLUG_INIT_PROTO( oauthbearer );
+#endif
 #ifdef STATIC_PLAIN
 extern SPECIFIC_SERVER_PLUG_INIT_PROTO( plain );
 extern SPECIFIC_CLIENT_PLUG_INIT_PROTO( plain );
@@ -126,6 +130,10 @@ _sasl_plug_rec _sasl_static_plugins[] = {
 #ifdef STATIC_OPAQUE
 	SPECIFIC_SERVER_PLUG_INIT( opaque, "OPAQUE" ),
 	SPECIFIC_CLIENT_PLUG_INIT( opaque, "OPAQUE" ),
+#endif
+#ifdef STATIC_OAUTHBEARER
+	SPECIFIC_SERVER_PLUG_INIT( oauthbearer, "OAUTHBEARER" ),
+	SPECIFIC_CLIENT_PLUG_INIT( oauthbearer, "OAUTHBEARER" ),
 #endif
 #ifdef STATIC_PLAIN
 	SPECIFIC_SERVER_PLUG_INIT( plain, "PLAIN" ),

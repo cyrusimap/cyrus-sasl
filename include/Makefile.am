@@ -42,7 +42,7 @@
 #
 ################################################################
 
-noinst_HEADERS = gai.h exits.h
+noinst_HEADERS = exits.h
 
 saslincludedir = $(includedir)/sasl
 saslinclude_HEADERS = sasl.h saslplug.h saslutil.h prop.h

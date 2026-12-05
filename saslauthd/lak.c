@@ -1355,10 +1355,8 @@ done:;
 		ldap_memfree(attr);
 	if (ber != NULL)
 		ber_free(ber, 0);
-	if (filter)
-		free(filter);
-	if (search_base)
-		free(search_base);
+	free(filter);
+	free(search_base);
 	if (lu)
 		lak_user_free(lu);
 
@@ -1464,12 +1462,9 @@ static int lak_group_member(
 done:;
     if (res)
         ldap_msgfree(res);
-    if (group_dn)
-        free(group_dn);
-    if (group_filter)
-        free(group_filter);
-    if (group_search_base)
-        free(group_search_base);
+    free(group_dn);
+    free(group_filter);
+    free(group_search_base);
     if (lres)
         lak_result_free(lres);
     if (dn_bv)
@@ -1615,8 +1610,7 @@ static int lak_auth_fastbind(
 done:;
 	if (lu)
 		lak_user_free(lu);
-	if (dn != NULL)
-		free(dn);
+	free(dn);
 
 	return rc;
 }

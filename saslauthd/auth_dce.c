@@ -71,16 +71,13 @@ auth_dce(
 	 * to copy the message text into a static buffer and free the
 	 * space allocated inside of authenticate().
 	 */
-	if (reply != 0) {
-	    free(reply);
-	    reply = 0;
-	}
-	if (msg == 0)
+	free(reply);
+	reply = NULL;
+	if (msg == NULL)
 	    RETURN("NO");
 	reply = malloc(strlen(msg) + sizeof("NO "));
-	if (reply == 0) {
-	    if (msg != 0)
-		free(msg);
+	if (reply == NULL) {
+	    free(msg);
 	    RETURN("NO (auth_dce malloc failure)");
 	}
 	strcpy(reply, "NO ");
@@ -88,8 +85,7 @@ auth_dce(
 	free(msg);
 	RETURN(reply);
     } else {
-	if (msg != 0)
-	    free(msg);
+	free(msg);
 	RETURN("OK");
     }
 }

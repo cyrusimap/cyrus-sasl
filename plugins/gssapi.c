@@ -611,10 +611,8 @@ static int sasl_gss_free_context_contents(context_t *text)
     }
 
 #ifdef GSS_USE_CCACHE_STORE
-    if (text->ccname) {
-      free(text->ccname);
-      text->ccname = NULL;
-    }
+    free(text->ccname);
+    text->ccname = NULL;
 #endif
 
     if ( text->server_creds != GSS_C_NO_CREDENTIAL) {

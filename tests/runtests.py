@@ -66,6 +66,25 @@ def missing_plain_prereqs(testdir):
     return None
 
 
+def saslauthd_path(testdir, prog):
+    return os.path.join(testdir, '../../saslauthd', prog)
+
+
+def missing_saslauthd_sasldb_prereqs(testdir):
+    """ Return why the saslauthd sasldb tests can't run, or None if they can """
+    reason = missing_plain_prereqs(testdir)
+    if reason:
+        return reason
+    saslauthd = saslauthd_path(testdir, 'saslauthd')
+    if not os.access(saslauthd, os.X_OK):
+        return 'saslauthd not built (configure --without-saslauthd)'
+    out = subprocess.run([saslauthd, '-v'], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, timeout=5).stdout
+    if b'sasldb' not in out.split(b'authentication mechanisms:')[-1].split():
+        return 'saslauthd built without sasldb (configure --enable-auth-sasldb)'
+    return None
+
+
 def sanitizer_env():
     """ Sanitizer settings for test programs (see --enable-sanitizers)
 
@@ -563,6 +582,55 @@ def plain_tests(testdir):
 
     return err
 
+def saslauthd_sasldb_tests(testdir):
+    """ saslauthd -a sasldb, against the SASLDB PLAIN database """
+    sasldbfile, env = setup_plain(testdir)
+    env = dict(env)
+    env['SASL_DBNAME'] = sasldbfile
+    rundir = os.path.join(testdir, 'saslauthd')
+    os.makedirs(rundir)
+    mux = os.path.join(rundir, 'mux')
+
+    srv = subprocess.Popen([saslauthd_path(testdir, 'saslauthd'),
+                            '-a', 'sasldb', '-m', rundir, '-d', '-n', '0'],
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.PIPE, env=env,
+                           start_new_session=True)
+    for _ in range(50):
+        if os.path.exists(mux) or srv.poll() is not None:
+            break
+        time.sleep(0.1)
+
+    def check(password, expect):
+        if srv.poll() is not None:
+            print("FAIL: saslauthd exited ({}): {}".format(
+                srv.returncode, srv.stderr.read().decode('utf-8')))
+            return 1
+        cli = subprocess.run([saslauthd_path(testdir, 'testsaslauthd'),
+                              '-u', 'test', '-r', 'host.realm.test',
+                              '-p', password, '-f', mux],
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=env, timeout=10)
+        out = cli.stdout.decode('utf-8').strip()
+        if expect not in out:
+            print("FAIL: expected {}, got: {}".format(expect, out))
+            return 1
+        print("PASS: {}".format(out))
+        return 0
+
+    err = 0
+    try:
+        err += run_test('SASLAUTHD SASLDB', check, '1234567', 'OK')
+        err += run_test('SASLAUTHD SASLDB PASSWORD MISMATCH', check,
+                        'wrong', 'NO')
+    finally:
+        srv.terminate()
+        try:
+            srv.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            srv.kill()
+    return err
+
 if __name__ == "__main__":
 
     P = argparse.ArgumentParser(description='Cyrus SASL Tests')
@@ -582,6 +650,8 @@ if __name__ == "__main__":
     err = 0
     skipped = 0
     groups = (('SASLDB PLAIN', missing_plain_prereqs(T), plain_tests),
+              ('SASLAUTHD SASLDB', missing_saslauthd_sasldb_prereqs(T),
+               saslauthd_sasldb_tests),
               ('GSSAPI', missing_gssapi_prereqs(), gssapi_tests))
     for name, missing, run in groups:
         if missing:

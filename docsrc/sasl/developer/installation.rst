@@ -4,9 +4,6 @@
 Cyrus SASL Developer Guide
 ===========================
 
-.. todo:
-    This is all available at https://www.cyrusimap.org/imap/installing.html
-
 Compile from source
 ===================
 
@@ -58,25 +55,24 @@ https://github.com/cyrusimap/cyrus-sasl/releases
 Dependencies
 ------------
 
-.. todo:
-    ?? Libraries
+See :ref:`Requirements <installation_detailed>` in the installation
+guide.  From git you also need autoconf, automake, libtool and
+pkg-config.
 
 Compiling
 ---------
 
-::
-    cd (source directory)
-    sh SMakefile
-    ./configure
+From git, generate ``configure`` first::
+
+    NOCONFIGURE=1 ./autogen.sh
+
+Then::
+
+    ./configure [options]
     make
-    make install
-    ln -s /usr/local/lib/sasl2 /usr/lib/sasl2
+    make check
 
+Run ``./autogen.sh`` again after changing ``configure.ac``, a
+``Makefile.am`` or anything in ``m4/``.
 
-Configuration
--------------
-
-`./configure ...`
-
-.. note:
-    If you tweak configure.ac or any of the .m4 files, you will have to delete configure and then compile again to create a new configure script.
+See :ref:`testing` for what ``make check`` runs and what it needs.

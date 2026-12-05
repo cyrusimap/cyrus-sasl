@@ -55,13 +55,12 @@ If you are upgrading from Cyrus SASLv1, please see :ref:`upgrade guide <upgradin
 Please see the :ref:`installation guide <installation>` for instructions
 on how to install this package.
 
-Note that the library can use the environment variable SASL_PLUGINDIR to locate the
-directory where the mechanisms are; this should be a colon-separated
-list of directories containing plugins.  Otherwise it will default to the
-value of ``--with-plugindir`` as supplied to ``configure`` (which
-itself defaults to ``/usr/local/lib``).
+The library loads plugins from the directory given to ``configure``
+with ``--with-plugindir``, ``$libdir/sasl2`` by default.
+``SASL_PLUGINDIR`` in the environment overrides it, except in setuid
+and setgid programs.
 
-Looking to :ref:`Install on Mac OSX? <install-macos>`
+Looking to :ref:`Install on macOS? <install-macos>`
 
 Looking to :ref:`Install on Windows? <install-windows>`
 
@@ -74,10 +73,11 @@ of the application's configuration files.  Provided the application supports it
 (via the ``SASL_CB_GETOPT`` callback), please refer to the documentation
 for how to supply :ref:`SASL options <options>`.
 
-Alternatively, Cyrus SASL looks for configuration files in
-/usr/lib/sasl/Appname.conf where Appname is settable by the
-application (for example, Sendmail 8.10 and later set this to
-"Sendmail").
+Otherwise, Cyrus SASL reads ``Appname.conf`` from its config
+directory, where Appname is the name the application passes to
+``sasl_server_init()`` (Sendmail uses "Sendmail").  The config
+directory is set with ``--with-configdir``, and defaults to the plugin
+directory, then ``$sysconfdir/sasl2``.
 
 Configuration using the application's configuration files (via
 the ``getopt`` callback) will override those supplied by

@@ -4,152 +4,72 @@
 Building Cyrus SASL on Windows
 ==============================
 
-Note, that Cyrus SASL on Windows is still largely a "work in progress".
-So far only the main library, plugins (SASLDB using SleepyCat, no MySQL)
-and several applications (see the list below) can be built. In particular,
-saslauthd doesn't compile on Windows.
+There are two ways to build on Windows: the Visual Studio solutions in
+``win32``, and ``configure`` under MSYS2 with MinGW.  CI builds both.
+saslauthd doesn't build on Windows.
 
-Prerequisites
+Visual Studio
 =============
 
-Visual Studio.
-    We have tested Visual Studio 6 and Visual Studio 7 (.NET).
-    By default we are using Visual Studio 7 (both 2002 and 2003 versions were tested). If you want to use Visual Studio 6,
-    you need to remove the leading # character from the line containing ``#VCVER=6`` in win32/common.mak.
+You need Visual Studio 2015 or later with a Windows 10 SDK, and OpenSSL
+built for the same platform.  Only x64 is tested.
 
-The latest Platform SDK.
-    We are currently using March 2006. (The earliest tested version was November 2001.)
+The solutions are in ``win32``:
 
-SleepyCat
-    SleepyCat's include files and libraries are required to buil SASLDB plugin,
-    saslpasswd2.exe and sasldblistusers2.exe. We have tested SleepyCat 4.1.X-4.4.X.
+* ``cyrus-sasl-core.sln``: ``sasl2.dll``, with ANONYMOUS, PLAIN and
+  SCRAM built in.
+* ``cyrus-sasl-sasldb.sln``: the sasldb plugin and library.  Needs LMDB.
+* ``cyrus-sasl-gssapiv2.sln``: the GSSAPI plugin.  Needs MIT Kerberos.
+* ``cyrus-sasl-common.sln``: the common code plugins share.
+* ``cyrus-sasl-all-in-one.sln``: all of the above.
 
-Step by step
-============
+The projects look for dependencies under ``SaslDependencyRoot``, set in
+``win32\cyrus-sasl.props``: put each one's headers in ``include`` and
+its libraries in ``lib`` there, or point ``win32\openssl.props`` and
+``win32\sasldb.props`` at them.
 
-These directions assume that you've untarred the library or used GIT
-and the sources are in ``C:\SASL``.
+Build from a developer command prompt::
 
-Preparing to build (GIT only!)
-------------------------------
+    msbuild win32\cyrus-sasl-core.sln /t:sasl2 /p:Configuration=Release /p:Platform=x64
 
-Create the dynamic loading stubs::
+Add ``/p:SaslCryptoBackend=cng`` to use Windows CNG instead of OpenSSL,
+or ``/p:SaslCryptoBackend=callbacks`` to require the application to
+supply its crypto through ``SASL_CB_CRYPTO``.  CNG needs Windows 10 or
+later.
 
-    % cd win32
-    % PowerShell.exe -ExecutionPolicy Bypass -File makeinit.ps1
+``win32\README.md`` covers the projects, Conan, and the NMake build in
+more detail.
 
-Building using NMake
---------------------
+MinGW
+=====
 
-Open a "Windows 2000 build environment" from the SDK's Start Menu and
-use ``nmake /f NTMakefile`` to build.
+Install `MSYS2 <https://www.msys2.org>`_, open a UCRT64 shell, and
+install the tools::
 
-To build a debug version, use ``nmake /f NTMakefile
-CFG=Debug``. For a production version, ``nmake /f NTMakefile
-CFG=Release``. If you don't specify CFG parameter, production
-version will be built by default.
+    pacman -S make mingw-w64-ucrt-x86_64-{gcc,autotools,pkgconf,openssl}
 
-As Windows build requires SleepyCat, there are additional options
-that have to be provided to NMake on the command line.
-If SleepyCat sources are located in ``c:\packages\db\4.1.24``
-and built library in ``c:\packages\db\4.1.24\build_win32\Release_static``,
-you should add something like
-``DB_INCLUDE=c:\packages\db\4.1.24\build_win32``
-and ``DB_LIBPATH=c:\packages\db\4.1.24\build_win32\Release_static``.
+Then build as on Unix::
 
-Also note, that the ``DB_LIB`` defines the name of the SleepyCat library
-to link against. It defaults to libdb41s.lib.
+    NOCONFIGURE=1 ./autogen.sh
+    ./configure --with-dblib=none --without-saslauthd --without-pam
+    make
 
-If you don't pass the parameters described above, NMake will pick the
-defaults, which is probably not what you want.
+Finding plugins
+===============
 
-Another option of interest is ``STATIC``.
-It specifies which version of the standard C library
-to use. The default is "no", meaning that the standard C library
-from the MSVCRT.DLL will be used.
+The library reads the plugin and config directories from the registry,
+under ``HKEY_LOCAL_MACHINE``.  The key and value names depend on the
+build.
 
-Example::
+Visual Studio
+    Key ``SOFTWARE\Carnegie Mellon\Project Cyrus\SASL Library``,
+    values ``SearchPath`` (plugins) and ``ConfFile`` (config).  Without
+    them, both are ``C:\CMU\bin\sasl2``.
 
-    Targeting Windows 2000 and IE 5.0 RETAIL
+MinGW
+    Key ``SOFTWARE\Project Cyrus\SASL Library``, values ``PluginDir``
+    and ``ConfDir``.  Without them, the directories given to
+    ``configure``.
 
-    C:\Program Files\Microsoft SDK> cd \sasl
-
-    C:\sasl> nmake /f NTMakefile DB_INCLUDE=c:\packages\db\4.1.24\build_win32
-    DB_LIBPATH=c:\packages\db\4.1.24\build_win32\Release_static
-
-    No configuration specified. Defaulting to Release.
-    Using MSVCRT.dll as C library by default.
-    Defaulting SleepyCat library name to libdb41s.lib.
-    Codegeneration defaulting to /MD.
-
-
-SASL NTMakefile also understands "clean" target that you can use to clean all files generated by the compiler.
-
-::
-
-    C:\sasl> nmake /f NTMakefile clean
-
-    Microsoft (R) Program Maintenance Utility Version 7.00.9466
-    Copyright (C) Microsoft Corporation.  All rights reserved.
-
-            cd lib && nmake /f NTMakefile                    clean
-
-    Microsoft (R) Program Maintenance Utility Version 7.00.9466
-    Copyright (C) Microsoft Corporation.  All rights reserved.
-
-    No configuration specified. Defaulting to Release.
-    Using MSVCRT.dll as C library by default.
-    Defaulting SleepyCat library name to libdb41s.lib.
-    Defaulting SleepyCat include path to c:\work\isode\db\build_win32.
-    Defaulting SleepyCat library path to c:\work\isode\db\build_win32\Release_static.
-
-
-Building additional plugins
----------------------------
-
-Specify "GSSAPI=<type>" parameter if you want to enable GSSAPI plugin.
-Currently only <type>=CyberSafe is supported and this will build the plugin
-that links against CyberSafe Kerberos.
-
-GSSAPI depends on ``GSSAPI_INCLUDE`` and ``GSSAPI_LIBPATH`` parameters.
-You can either specify them on the command line or edit the defaults in win32\common.mak
-
-Specify "SQL=<type>" parameter if you want to enable SQL plugin.
-Currently only <type>=SQLITE is supported and this will build the plugin
-that links against SQLITE (www.sqlite.org).
-
-SQL=<SQLITE> depends on ``SQLITE_INCLUDES`` and ``SQLITE_LIBPATH`` parameters.
-You can either specify them on the command line or edit the defaults in win32\common.mak
-
-The SCRAM plugin, which is always built, depends on OpenSSL. You can either specify
-``OPENSSL_INCLUDE`` and ``OPENSSL_LIBPATH`` parameters on the command
-line or edit the defaults in win32\common.mak
-
-If you want to build multiple additional plugins at once, you can specify
-multiple parameters described above, for example ``nmake /f NTMakefile GSSAPI=CyberSafe SQL=SQLITE``
-
-Limitations
------------
-
-Currently all plugins can be built on Windows.
-However limited testings was done for some plugins as listed below:
-
-* GSSAPI - tested using CyberSafe,
-* SASLDB - only SleepyCat version can be built,
-* SQL - using SQLITE, not tested
-
-
-The following executables were built and tested (to some extent):
-
-* sample
-
-    * sample-client
-    * sample-server
-
-* utils
-
-    * sasldblistusers2
-    * saslpasswd2
-    * testsuite
-    * pluginviewer
-    * Note that saslauthd is *NOT* in this list.
+Separate several directories with ``;``.  An application can name the
+plugin directory itself with a ``SASL_CB_GETPATH`` callback.

@@ -94,6 +94,7 @@ check_PROGRAMS = t_crypto \
 	t_format \
 	t_setpass \
 	t_checkpass \
+	t_syslog \
 	$(NULL)
 
 t_format_SOURCES = t_format.c
@@ -105,10 +106,13 @@ t_setpass_LDADD = $(COMMON_LDADD)
 t_checkpass_SOURCES = t_checkpass.c
 t_checkpass_LDADD = $(COMMON_LDADD)
 
+t_syslog_SOURCES = t_syslog.c
+t_syslog_LDADD = $(COMMON_LDADD)
+
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto t_oldplug t_connerr t_format t_setpass t_checkpass
+TESTS = t_crypto t_oldplug t_connerr t_format t_setpass t_checkpass t_syslog
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

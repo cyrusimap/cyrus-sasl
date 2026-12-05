@@ -84,6 +84,7 @@
 
 /* PRIVATE DEPENDENCIES */
 static const char *r_host = NULL;       /* remote hostname (mech_option) */
+static const char *r_service = NULL;    /* remote service or port        */
 static struct addrinfo *ai = NULL;	/* remote authentication host    */
 /* END PRIVATE DEPENDENCIES */
 
@@ -186,6 +187,47 @@ qstring (
 
 /* END FUNCTION: qstring */
 
+/* FUNCTION: rimap_resolve */
+
+/* SYNOPSIS
+ * Look up the addresses of the remote server.
+ * Returns 0, or a getaddrinfo() error code.
+ * END SYNOPSIS */
+
+static int
+rimap_resolve (void)
+{
+    struct addrinfo hints;
+    int err;
+
+    if (ai) {
+	freeaddrinfo(ai);
+	ai = NULL;
+    }
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = PF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_CANONNAME;
+    if ((err = getaddrinfo(r_host, r_service, &hints, &ai)) != 0) {
+	syslog(LOG_ERR, "auth_rimap: getaddrinfo %s/%s: %s",
+	       r_host, r_service, gai_strerror(err));
+	ai = NULL;
+	return err;
+    }
+    /* Make sure we have AF_INET or AF_INET6 addresses. */
+    if (ai->ai_family != AF_INET && ai->ai_family != AF_INET6) {
+	syslog(LOG_ERR, "auth_rimap: no IP address info for %s",
+	       ai->ai_canonname ? ai->ai_canonname : r_host);
+	freeaddrinfo(ai);
+	ai = NULL;
+	return EAI_FAMILY;
+    }
+
+    return 0;
+}
+
+/* END FUNCTION: rimap_resolve */
+
 /* FUNCTION: auth_rimap_init */
 
 /* SYNOPSIS
@@ -201,7 +243,6 @@ auth_rimap_init (
 {
 
     /* VARIABLES */
-    struct addrinfo hints;
     int err;
     char *c;				/* scratch pointer               */
     /* END VARIABLES */
@@ -231,28 +272,20 @@ auth_rimap_init (
     } else {
 	c = DEFAULT_REMOTE_SERVICE;
     }
+    r_service = c;
 
-    if (ai)
-	freeaddrinfo(ai);
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = PF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_CANONNAME;
-    if ((err = getaddrinfo(r_host, c, &hints, &ai)) != 0) {
-	syslog(LOG_ERR, "auth_rimap_init: getaddrinfo %s/%s: %s",
-	       r_host, c, gai_strerror(err));
-	return -1;
-     }
-    /* Make sure we have AF_INET or AF_INET6 addresses. */
-    if (ai->ai_family != AF_INET && ai->ai_family != AF_INET6) {
-	syslog(LOG_ERR, "auth_rimap_init: no IP address info for %s",
-	       ai->ai_canonname ? ai->ai_canonname : r_host);
-	freeaddrinfo(ai);
-	ai = NULL;
-	return -1;
+    err = rimap_resolve();
+#ifdef EAI_AGAIN
+    if (err == EAI_AGAIN) {
+	/* DNS isn't answering yet: start anyway, and look the name up
+	   again when a request comes in. */
+	syslog(LOG_WARNING, "auth_rimap_init: will look up %s again later",
+	       r_host);
+	return 0;
     }
+#endif
 
-    return 0;
+    return err ? -1 : 0;
 }
 
 /* END FUNCTION: auth_rimap_init */
@@ -471,6 +504,11 @@ auth_rimap (
     assert(login != NULL);
     assert(password != NULL);
 
+    /* look the server up again if that failed at startup */
+    if (!ai && rimap_resolve() != 0) {
+	return strdup("NO [ALERT] Couldn't look up remote authentication server");
+    }
+
     /*establish connection to remote */
     for (r = ai; r; r = r->ai_next) {
 	s = socket(r->ai_family, r->ai_socktype, r->ai_protocol);
@@ -496,11 +534,6 @@ auth_rimap (
 	       ai->ai_canonname ? ai->ai_canonname : r_host, hbuf, pbuf);
     }
     if (s < 0) {
-        if (!ai) {
-            syslog(LOG_WARNING, "auth_httpform: no address given");
-            return strdup("NO [ALERT] No address given");
-        }
-
 	if (getnameinfo(ai->ai_addr, ai->ai_addrlen, NULL, 0,
 			pbuf, sizeof(pbuf), NI_NUMERICSERV) != 0)
 	    strlcpy(pbuf, "unknown", sizeof(pbuf));

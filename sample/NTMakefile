@@ -7,13 +7,8 @@ sample_out=sample-client.pdb sample-server.pdb client.pdb server.pdb
 common_objs = common.obj
 server_objs = server.obj
 client_objs = client.obj
-compat_objs = getaddrinfo.obj getnameinfo.obj
 sample_client_objs = sample-client.obj
 sample_server_objs = sample-server.obj
-
-!IF $(TARGET_WIN_SYSTEM) < 51
-common_objs = $(common_objs) $(compat_objs)
-!ENDIF
 
 all_objs = sample-client-cng.obj crypto-cng.obj $(common_objs) $(server_objs) $(client_objs) $(sample_client_objs) $(sample_server_objs)
 all_out = $(sample_apps) $(sample_out) sample-cng-client.exe sample-cng-client.lib sample-cng-client.exp
@@ -83,12 +78,6 @@ sample-cng-client.exe: sample-client-cng.obj crypto-cng.obj
 <<
 	IF EXIST $@.manifest mt -manifest $@.manifest -outputresource:$@;1
 
-getaddrinfo.c: ..\lib\getaddrinfo.c
-	copy ..\lib\getaddrinfo.c .
-
-getnameinfo.c: ..\lib\getnameinfo.c
-	copy ..\lib\getnameinfo.c .
-
 CLEAN :
 	-@erase $(all_objs)
 	-@erase "*.idb"
@@ -96,7 +85,6 @@ CLEAN :
 	-@erase "*.pdb"
 	-@erase "*.manifest"
 	-@erase $(all_out)
-	-@erase getaddrinfo.c
 
 .c.obj::
    $(CPP) @<<

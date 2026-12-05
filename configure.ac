@@ -1200,32 +1200,32 @@ AC_SUBST(LTSNPRINTFOBJS)
 dnl do we need to link in -lresolv?
 AC_CHECK_LIB(resolv, inet_aton)
 
-dnl Check for getaddrinfo
-GETADDRINFOOBJS=""
-sasl_cv_getaddrinfo=yes
-IPv6_CHECK_FUNC(getaddrinfo, [IPv6_CHECK_FUNC(gai_strerror,
-                [AC_DEFINE(HAVE_GETADDRINFO,[],[Do we have a getaddrinfo() function?])
-                sasl_cv_getaddrinfo=no])])
-if test $sasl_cv_getaddrinfo = yes; then
-    AC_LIBOBJ(getaddrinfo)
-    GETADDRINFOOBJS="../lib/getaddrinfo.o"
-    LTGETADDRINFOOBJS="../lib/getaddrinfo.lo"
+dnl getaddrinfo() and getnameinfo() are required: the old replacements
+dnl weren't thread-safe (#171).  Windows declares them in ws2tcpip.h.
+AC_CACHE_CHECK([for getaddrinfo and getnameinfo], [sasl_cv_have_getaddrinfo], [
+    sasl_save_LIBS=$LIBS
+    LIBS="$LIBS $LIB_SOCKET"
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netdb.h>
+#endif
+]], [[
+struct addrinfo *ai = 0;
+char host[64];
+(void) getaddrinfo("localhost", 0, 0, &ai);
+freeaddrinfo(ai);
+(void) gai_strerror(0);
+return getnameinfo(0, 0, host, sizeof(host), 0, 0, 0);
+]])], [sasl_cv_have_getaddrinfo=yes], [sasl_cv_have_getaddrinfo=no])
+    LIBS=$sasl_save_LIBS])
+if test "$sasl_cv_have_getaddrinfo" != yes; then
+    AC_MSG_ERROR([getaddrinfo() and getnameinfo() are required])
 fi
-AC_SUBST(GETADDRINFOOBJS)
-AC_SUBST(LTGETADDRINFOOBJS)
-
-dnl Check for getnameinfo
-GETNAMEINFOOBJS=""
-sasl_cv_getnameinfo=no
-IPv6_CHECK_FUNC(getnameinfo,
-		[AC_DEFINE(HAVE_GETNAMEINFO,[],[Do we have a getnameinfo() function?])], [sasl_cv_getnameinfo=yes])
-if test $sasl_cv_getnameinfo = yes; then
-	AC_LIBOBJ(getnameinfo)
-        GETNAMEINFOOBJS="../lib/getnameinfo.o"
-        LTGETNAMEINFOOBJS="../lib/getnameinfo.lo"
-fi
-AC_SUBST(GETNAMEINFOOBJS)
-AC_SUBST(LTGETNAMEINFOOBJS)
 
 dnl check for getpwnam
 sasl_cv_getpwnam=no
@@ -1437,6 +1437,7 @@ struct iovec {
 # endif
 #else /* WIN32 */
 # include <winsock2.h>
+# include <ws2tcpip.h>
 #endif /* WIN32 */
 #include <string.h>
 
@@ -1458,27 +1459,6 @@ struct sockaddr_storage {
 #ifndef AF_INET6
 /* Define it to something that should never appear */
 #define	AF_INET6	AF_MAX
-#endif
-
-#ifndef HAVE_GETADDRINFO
-#define	getaddrinfo	sasl_getaddrinfo
-#define	freeaddrinfo	sasl_freeaddrinfo
-#define	gai_strerror	sasl_gai_strerror
-#endif
-
-#ifndef HAVE_GETNAMEINFO
-#define	getnameinfo	sasl_getnameinfo
-#endif
-
-#if !defined(HAVE_GETNAMEINFO) || !defined(HAVE_GETADDRINFO)
-#include "gai.h"
-#endif
-
-#ifndef AI_NUMERICHOST   /* support glibc 2.0.x */
-#define AI_NUMERICHOST  4
-#define NI_NUMERICHOST  2
-#define NI_NAMEREQD     4
-#define NI_NUMERICSERV  8
 #endif
 
 #ifndef HAVE_SYSEXITS_H

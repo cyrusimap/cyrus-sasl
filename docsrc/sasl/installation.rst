@@ -4,19 +4,81 @@
 Installation
 ============
 
-Are you looking for the:
+Use your system's packages unless you need something they don't build.
+Build from source if you do, or to work on Cyrus SASL itself.
 
-* :ref:`Quick install <installation_quick>` guide, or
-* :ref:`Detailed installation instructions for compiling from source <installation_detailed>`
+Upgrading?  Read the :doc:`release notes <release-notes/index>` first.
+Some mechanisms and build options are gone in 2.2.
 
 .. _installation_quick:
 
-Quick install guide
-===================
-You can install Cyrus SASL via packages or via tarball.
+Packages
+========
 
-Tarball installation
---------------------
+Most systems ship Cyrus SASL.  The library and its plugins are usually
+split into several packages, so install the ones for the mechanisms you
+use:
+
+* Debian and Ubuntu: ``libsasl2-2``, ``libsasl2-modules``,
+  ``libsasl2-modules-gssapi-mit``, ``sasl2-bin`` (saslauthd and the
+  utilities), and ``libsasl2-dev`` to build applications.
+* Fedora, RHEL and derivatives: ``cyrus-sasl-lib``, ``cyrus-sasl-plain``,
+  ``cyrus-sasl-scram``, ``cyrus-sasl-gssapi``, ``cyrus-sasl`` (saslauthd),
+  and ``cyrus-sasl-devel``.
+* FreeBSD: ``security/cyrus-sasl2`` and ``security/cyrus-sasl2-saslauthd``.
+* macOS: Homebrew's ``cyrus-sasl``.
+
+Then go to `Configuration`_.
+
+.. _installation_detailed:
+
+Building from source
+====================
+
+Before you build
+----------------
+
+Decide these first; they pick your configure options:
+
+1. **Mechanisms.**  PLAIN (over TLS), SCRAM, GSSAPI and GS2 (Kerberos),
+   EXTERNAL and ANONYMOUS.  Most sites want SCRAM, PLAIN, or both.
+2. **How passwords are checked.**
+
+   * SCRAM needs an auxprop backend that stores the user's secret:
+     sasldb, SQL or LDAPDB.
+   * PLAIN can use an auxprop backend or saslauthd.  Use saslauthd to
+     check passwords against PAM, LDAP, Kerberos or IMAP.
+   * GSSAPI and GS2 use your Kerberos infrastructure.
+
+3. **Which auxprop backend.**  sasldb with LMDB (recommended), GDBM or
+   NDBM; SQL with MySQL/MariaDB, PostgreSQL or SQLite 3; or LDAPDB.
+4. **Which saslauthd module,** if any: PAM, LDAP, Kerberos 5, rimap,
+   httpform, shadow or getpwent.
+
+Requirements
+------------
+
+* A C compiler and ``make``.
+* OpenSSL.  SCRAM and saslauthd use it.  Windows builds can use CNG
+  instead.
+* ICU, for SCRAM's SASLprep of usernames and passwords.  Without it,
+  configure warns and the ``saslprep`` option defaults to ``raw``.
+* For sasldb: `LMDB <https://www.symas.com/lmdb>`_ or
+  `GDBM <https://www.gnu.org/software/gdbm/>`_.  NDBM comes with most
+  systems.
+* For SQL: the client libraries for
+  `MySQL <https://www.mysql.com>`_ or `MariaDB <https://mariadb.org>`_,
+  `PostgreSQL <https://www.postgresql.org>`_, or
+  `SQLite 3 <https://www.sqlite.org>`_.
+* For LDAPDB and saslauthd's LDAP module:
+  `OpenLDAP <https://www.openldap.org>`_.
+* For GSSAPI and GS2: `MIT Kerberos <https://web.mit.edu/kerberos/>`_ or
+  `Heimdal <https://github.com/heimdal/heimdal>`_.
+* For saslauthd's PAM module: the PAM headers.
+* To build from git: autoconf, automake, libtool and pkg-config.
+
+Getting the source
+------------------
 
 Fetch the latest Cyrus SASL tarball and its ``.sig`` from
 https://github.com/cyrusimap/cyrus-sasl/releases
@@ -36,208 +98,122 @@ The holder of the older key signed the handoff to the newer one in
 Fetch either key from a keyserver by its fingerprint, and check the
 fingerprint gpg prints, not just the key ID.
 
-Untar it then::
+Or clone the repository, and generate ``configure``::
 
-    cd (directory it was untarred into)
-    ./configure
+    git clone https://github.com/cyrusimap/cyrus-sasl.git
+    cd cyrus-sasl
+    NOCONFIGURE=1 ./autogen.sh
+
+Contributors should read the :ref:`developer guide <sasldevinstallguide>`.
+
+Configuring the build
+---------------------
+
+Run ``./configure --help`` for the full list.  The ones that matter
+most:
+
+``--prefix=DIR``
+    Where to install.  Default ``/usr/local``.
+
+``--with-plugindir=DIR``
+    Where plugins go, and where the library looks for them.  Default
+    ``$libdir/sasl2``.
+
+``--with-configdir=DIR``
+    Where the library looks for application config files, a
+    colon-separated list.  Default ``$plugindir:$sysconfdir/sasl2``.
+
+``--disable-scram``, ``--disable-gssapi``, ``--disable-plain``, ``--disable-anon``
+    Don't build a mechanism you won't use.  Each plugin the library
+    finds is loaded, even if :option:`mech_list` leaves it out.
+
+``--with-dblib=lmdb|gdbm|ndbm|none``
+    The sasldb backend.  The default picks the first one it finds.
+    Use ``none`` if you don't use sasldb.
+
+``--with-dbpath=FILE``
+    The sasldb file.  Default ``/etc/sasldb2``.
+
+``--enable-sql``, ``--with-mysql=DIR``, ``--with-pgsql=DIR``, ``--with-sqlite3=DIR``
+    The SQL auxprop plugin and its databases.
+
+``--enable-ldapdb``, ``--with-ldap=DIR``
+    The LDAPDB auxprop plugin.  ``--with-ldap`` also gives saslauthd
+    its LDAP module.
+
+``--with-saslauthd=DIR``, ``--without-saslauthd``
+    saslauthd's state directory, where its socket lives, or don't build
+    it.
+
+``--with-pam``, ``--without-pam``
+    saslauthd's PAM module.
+
+``--with-gss_impl=mit|heimdal|auto``
+    The Kerberos implementation for GSSAPI and GS2.
+
+``--enable-static``
+    Build ``libsasl2.a`` too, with the plugins built in.
+
+LDAPDB and OpenLDAP depend on each other: OpenLDAP needs SASL to build
+with SASL support, and LDAPDB needs OpenLDAP.  Build Cyrus SASL without
+LDAPDB, then OpenLDAP, then Cyrus SASL again with ``--enable-ldapdb``.
+
+Building and installing
+-----------------------
+
+::
+
+    ./configure [options]
     make
+    make check
     make install
-    ln -s /usr/local/lib/sasl2 /usr/lib/sasl2
 
+``make check`` needs Python 3.  Some tests also need socket_wrapper and
+a Kerberos KDC, and are skipped without them.  See :ref:`testing`.
 
-Contributors will want to `compile from source`_.
+``make install`` puts the plugins in the plugin directory you
+configured.  The library looks only there, so don't move them, and
+don't symlink an old ``/usr/lib/sasl2`` to them.  To replace a system
+copy, configure with the same ``--prefix`` and ``--with-plugindir`` it
+used.
 
-.. _compile from source: developer/installation.html
-
-Unix package Installation
--------------------------
-
-Are you `upgrading from Cyrus SASLv1`_?
-
-Please see the file install.php for instructions on how to install this package.
-
-Note that the library can use the environment variable SASL_PLUGINDIR to locate the directory where the mechanisms are; this should be a colon-separated list of directories containing plugins. Otherwise it will default to the value of `--with-plugindir` as supplied to `configure` (which itself defaults to `/usr/local/lib`).
-
-Extra information for :ref:`Mac OSX installation <install-macos>`.
-
-Extra information for :ref:`Windows installation <install-windows>`. This configuration has not been extensively tested.
+.. _installation_config:
 
 Configuration
--------------
+=============
 
-There are two main ways to configure the SASL library for a given application. The first (and typically easiest) is to make use of the application's configuration files. Provided the application supports it (via the `SASL_CB_GETOPT` callback), please refer to that documentation for how to supply SASL options.
+An application passes SASL options in one of two ways:
 
-Alternatively, Cyrus SASL looks for configuration files in `/usr/lib/sasl/Appname.conf` where Appname is settable by the application (for example, Sendmail 8.10 and later set this to "Sendmail").
+* From its own configuration file, through the ``SASL_CB_GETOPT``
+  callback.  Check its documentation.
+* From ``<app>.conf`` in the config directory, where ``<app>`` is the
+  name the application gives ``sasl_server_init()``.  For example,
+  ``/usr/local/lib/sasl2/Sendmail.conf``.
 
-Configuration using the application's configuration files (via the getopt callback) will override those supplied by the SASL configuration files.
+Options from the application win over the ``.conf`` file.
 
-For a detailed guide on configuring libsasl, please look at sysadmin.php and options.php
+Set ``pwcheck_method`` and ``auxprop_plugin`` to match the choices you
+made above.  For example, ``pwcheck_method: saslauthd`` to check
+passwords with saslauthd.  The :ref:`options <options>` page lists
+them all, and the :ref:`sysadmin guide <sysadmin>` explains how the
+pieces fit together.
 
-.. _upgrading from Cyrus SASLv1:
+If you use saslauthd, start it at boot with the module you chose, for
+example ``saslauthd -a pam``.
 
+``SASL_PLUGINDIR`` and ``SASL_CONFDIR`` in the environment override the
+plugin and config directories.  The library ignores them in setuid and
+setgid programs.
 
-.. _installation_detailed:
+Platforms
+=========
 
-Detailed installation guide
-===========================
+Cyrus SASL builds and is tested on Linux, macOS, FreeBSD and Windows.
+Other Unix systems should work.
 
-Before reading this section, please be sure you are comfortable with
-the concepts presented in the :ref:`components <components>` guide
-and in the :ref:`Quickstart <quickstart>` guide.
-
-You will want to have answered the following questions about your intended
-installation:
-
-
-1.  What mechanisms do you want to support?  Are they plaintext (PLAIN),
-shared secret (SCRAM), or Kerberos (GSSAPI)?
-Perhaps you will use some combination (generally plaintext with one of
-the other two types).
-2.  Given the answer to the previous question, how will the mechanisms
-perform user verification?
-
-    * Kerberos mechanisms just need your existing Kerberos infrastructure.
-    * The shared secret mechanisms will need an auxprop plugin backend.
-    * The plaintext mechanisms can make do with saslauthd, Courier authdaemond (not included), *or* by using an auxprop plugin backend.
-    * To use Kerberos and Plaintext, you'll want to use saslauthd with a kerberos module for plaintext authentication.  To use Shared Secret and plaintext, you'll want to use the auxprop plugin for password verification.
-
-3.  If you are using an auxprop plugin, will you be using SASLdb (and
-if so, LMDB [recommended], GDBM, or NDBM?), LDAP or an SQL backend
-(Postgres? MySQL?).
-4.  If you are using saslauthd, what module will you be using?  LDAP?
-Kerberos?  PAM?
-5.  Also if you are using saslauthd, what communication (IPC) method do
-you want to use?  On most systems, the correct answer is the default
-(unix sockets), but on Solaris you can use IPC doors, which have proven
-to be more stable than equivalent Solaris systems using unix sockets.
-
-Once you have answered these questions, properly configuring a working
-configuration of Cyrus SASL becomes easier.
-
-Requirements
-------------
-
-1. You'll need the source from https://github.com/cyrusimap/cyrus-sasl
-
-2. You'll need `GNU make <ftp://ftp.gnu.org/pub/gnu/make/>`_.
-
-3. If you are using SASLdb, you will need to pick your backend.
-   libsasl2 can use `gdbm <ftp://ftp.gnu.org/pub/gnu/gdbm/>`_, `LMDB <https://www.openldap.org/>`_, or ndbm to implement its user/password lookup. Most systems come with ndbm.
-
-4. If you are using SQL, you'll need to properly configure your server/tables,
-   and build the necessary client libraries on the system where you will be
-   building and using SASL.  Currently we support `PostgreSQL <https://www.postgresql.org>`_ v7.2 (or higher)
-   and `MySQL <https://www.mysql.com>`_.
-
-5. If you are using LDAPDB, you'll need SASL enabled `OpenLDAP <https://www.openldap.org>`_ libraries.
-   v2.1.27 (or higher) or v2.2.6 (or higher) is supported.
-
-6. For Kerberos support, you'll need the `kerberos <https://www-local.pdc.kth.se/kth-krb/>`_ libraries.
-
-7. For GSSAPI support you will need either `MIT Kerberos 5 <https://web.mit.edu/kerberos/www/>`_,
-   the `Heimdal <https://www-local.pdc.kth.se/heimdal/>`_ or `CyberSafe <https://cybersafe.com>`_.
-
-Build Configuration
--------------------
-
-Once you have answered all the necessary questions and installed
-(and tested!) any required packages for your configuration, you are
-ready to build SASL.  Building SASL is done with the aid of
-an autoconf ``configure`` script, which has a *lot* of options.
-Be sure to read the output of ``configure --help`` to be sure you
-aren't missing any.  Note that an ``--enable-foo`` option has a counterpart ``--disable-foo``
-to not enable that feature.
-
-Some of the most important configuration options are those which allow
-you to turn off the compilation of modules you do not need.  This is often
-the easiest way to solve compilation problems with Cyrus SASL.
-If you're not going to need a particular mechanism, don't build it!  Not
-building them can also add performance improvements as it does take system
-resources to load a given plugin, even if that plugin is otherwise unused
-(even when it is disabled via the :option:`mech_list` option).
-
-As of this writing, modules that are enabled by default but may not
-be applicable to all systems include SCRAM,
-GSSAPI, PLAIN, and ANONYMOUS.  These can be disabled with::
-
-    ``--disable-scram``,
-    ``--disable-gssapi``,
-    ``--disable-plain``, and ``--disable-anon`` respectively.
-
-If you are using an SQL auxprop plugin, you may want to specify one or more
-of ``--enable-sql``, ``--with-mysql=PATH``, and
-``--with-pgsql=PATH``, note that PATH in the later two should be replaced
-with the path where you installed the necessary client libraries.
-
-If you are using LDAPDB auxprop plugin, you will need to specify
-``--enable-ldapdb`` and ``--with-ldap=PATH``.  **Warning:** LDAPDB
-auxprop plugin (and LDAP enabled saslauthd) introduces a circular dependency
-between OpenLDAP and SASL.  I.e., you must have OpenLDAP already built when
-building LDAPDB in SASL.  In order for LDAPDB to work at runtime, you must have
-OpenLDAP already built with SASL support. One way to solve this issue is to
-build Cyrus SASL first without ldap support, then build OpenLDAP, and then come
-back to SASL and build LDAPDB.
-
-If you're not planning on using SASLdb at all, it may be worth
-your time to disable its use entirely with the ``--with-dblib=none``
-option.
-
-If you are planning on using LDAP with saslauthd, be sure to specify
-the ``--with-ldap=PATH`` option to ``configure``.
-
-Building and Installation
--------------------------
-
-After configure runs, you should be able to build SASL just by
-running ``make``.  If this runs into problems, be sure that you
-have disabled everything that your system doesn't need, and that you have
-correctly specified paths to any dependencies you may have.
-
-To install the library, run ``make install`` as ``root`` followed by
-``ln -s /usr/local/lib/sasl2 /usr/lib/sasl2`` (modified for your
-installation path as appropriate).  Be sure to do this last step or
-SASL will not be able to locate your plugins!
-
-Compilation Hints
------------------
-
-You may need to play with your CPPFLAGS and LDFLAGS  if you're
-using vendor compilers. We use ``gcc`` extensively, but you'll
-probably have more luck if you use the same compiler for the library
-as you do for your applications. You can see what compilers we use on
-our platforms by looking at the "SMakefile".
-
-Application Configuration
--------------------------
-
-Please read about the :ref:`SASL Options <options>` to learn what
-needs to be configured so that applications can successfully use the SASL
-library.
-
-You will want to ensure that the settings of ``pwcheck_method``
-and ``auxprop_plugin`` match the decisions you made about your
-authentication infrastructure.  (For example, if you are using
-saslauthd as a password verifier, you'll want to be sure to set
-``pwcheck_method: saslauthd``).
-
-If you are using saslauthd, you will want to arrange for
-``saslauthd -a pam`` (or ldap, etc) to be run
-at boot.  If you are not going to be using saslauthd, then this is
-not necessary.
-
-Many of these pieces are covered in more detail in the
-:ref:`SASL System Administrator's Guide <sysadmin>`.
-
-Supported platforms
-===================
-
-This has been tested under Linux 2.2, Linux 2.4, Solaris 2.7 and
-Solaris 2.8.  It should work under any platform where dynamic objects
-can be linked against other dynamic objects, and where the dynamic
-library file extension is ".so", or where libtool creates the .la
-files correctly.  There is also documentation for
-:ref:`Win32 <install-windows>`, :ref:`MacOS X <install-macos>`, and
-:ref:`OS/390 <install-os390>`.
+* :ref:`macOS <install-macos>`
+* :ref:`Windows <install-windows>`
+* :ref:`OS/390 <install-os390>`
 
 .. toctree::
     :hidden:

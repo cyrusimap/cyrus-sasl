@@ -650,6 +650,24 @@ else
   AC_MSG_RESULT(disabled)
 fi
 
+dnl OAUTHBEARER
+AC_ARG_ENABLE(oauthbearer, [  --enable-oauthbearer    enable OAUTHBEARER and XOAUTH2 authentication [[yes]] ],
+  oauthbearer=$enableval,
+  oauthbearer=yes)
+
+AC_MSG_CHECKING(OAUTHBEARER and XOAUTH2)
+if test "$oauthbearer" != no; then
+  AC_MSG_RESULT(enabled)
+  SASL_MECHS="$SASL_MECHS liboauthbearer.la"
+  if test "$enable_static" = yes; then
+    SASL_STATIC_OBJS="$SASL_STATIC_OBJS oauthbearer.o"
+    SASL_STATIC_SRCS="$SASL_STATIC_SRCS \$(top_srcdir)/plugins/oauthbearer.c"
+    AC_DEFINE(STATIC_OAUTHBEARER, [], [Link OAUTHBEARER Statically])
+  fi
+else
+  AC_MSG_RESULT(disabled)
+fi
+
 dnl OPAQUE: experimental, so it's only built when asked for
 AC_ARG_WITH(opaque, AS_HELP_STRING([--with-opaque],
     [build the experimental OPAQUE mechanism, with libopaque or libsodium [no]]),

@@ -129,6 +129,10 @@ Server-only Result Codes
 
        Version mismatch with plug-in
 
+.. c:macro:: SASL_UNAVAIL
+
+       Remote authentication server unavailable
+
 .. c:macro:: SASL_NOVERIFY
 
        User exists, but no verifier for user

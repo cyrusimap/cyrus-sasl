@@ -62,6 +62,8 @@ nitpick_ignore = [('c:identifier', t) for t in (
     'sasl_mutex_free_t',
     'sasl_mutex_lock_t',
     'sasl_mutex_unlock_t',
+    'sasl_oauthbearer_request_t',
+    'sasl_oauthbearer_result_t',
     'sasl_realloc_t',
     'sasl_secret_t',
     'sasl_server_plug_t',

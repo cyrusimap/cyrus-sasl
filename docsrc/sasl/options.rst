@@ -324,6 +324,18 @@ stored.  The slapd.conf will need to map these usernames to LDAP DNs:
    sasl-regexp uid=(.*),cn=external,cn=auth
        ldap:///dc=example,dc=com??sub?(uid=$1)
 
+OAUTHBEARER
+===========
+
+.. option:: oauthbearer_openid_configuration [<URL>]
+
+   URL of the authorization server's OpenID Connect discovery document,
+   sent to a client whose token is rejected, so it can find where to get
+   a new one.  For example,
+   ``https://sso.example.org/.well-known/openid-configuration``.
+
+   Default: none
+
 SASLDB
 ======
 

@@ -741,6 +741,70 @@ typedef int sasl_server_channel_binding_t(sasl_conn_t* conn,
 					  const char* cbindingname);
 #define SASL_CB_SERVER_CHANNEL_BINDING (0x8008)
 
+/* True if the struct at p, of type T, has member m.  Structs that grow
+ * over time start with a size_t size member, set by whoever filled the
+ * struct in; check with this before using a member added later. */
+#define SASL_HAS_MEMBER(T, p, m) \
+    ((p)->size >= offsetof(T, m) + sizeof(((T *) 0)->m))
+
+/* A key=value pair from a client's OAUTHBEARER message */
+typedef struct sasl_oauthbearer_kvpair {
+    const char *key;
+    const char *value;
+} sasl_oauthbearer_kvpair_t;
+
+/* What an OAUTHBEARER client sent (RFC 7628).  Filled in by the library.
+ *  size     -- sizeof(sasl_oauthbearer_request_t) as the library built it
+ *  authzid  -- authorization identity from the GS2 header, or NULL
+ *  token    -- the bearer token, NUL terminated
+ *  tokenlen -- length of the token
+ *  host     -- the host the client says it connected to, or NULL
+ *  port     -- the port the client says it connected to, or 0
+ *  kvpairs  -- the client's other key=value pairs, in the order sent;
+ *              the list ends with a NULL key
+ * Members may be added at the end in later versions. */
+typedef struct sasl_oauthbearer_request {
+    size_t size;
+    const char *authzid;
+    const char *token;
+    unsigned tokenlen;
+    const char *host;
+    unsigned port;
+    const sasl_oauthbearer_kvpair_t *kvpairs;
+} sasl_oauthbearer_request_t;
+
+/* The verdict on an OAUTHBEARER token.  The library zeroes it and sets
+ * size; the callback fills in the rest.
+ *  size     -- sizeof(sasl_oauthbearer_result_t) as the library built it
+ *  user     -- on success, the user the token was issued to (required)
+ *  status   -- on failure, the RFC 6750 error code to send the client;
+ *              NULL means "invalid_token"
+ *  scope    -- on failure, the space-separated scopes needed, or NULL
+ * The strings belong to the application, and must stay valid until the
+ * callback is called again for the connection or the connection is
+ * disposed of.  Members may be added at the end in later versions. */
+typedef struct sasl_oauthbearer_result {
+    size_t size;
+    const char *user;
+    const char *status;
+    const char *scope;
+} sasl_oauthbearer_result_t;
+
+/* Callback for servers to validate an OAuth 2.0 bearer token for the
+ * OAUTHBEARER mechanism.  Without it, servers don't offer OAUTHBEARER.
+ *  req           -- what the client sent
+ *  res           -- (out) the verdict
+ * returns:
+ *  SASL_OK       -- the token is valid for res->user
+ *  SASL_BADAUTH  -- the token isn't valid; the client is told why
+ *  SASL_TRYAGAIN, SASL_UNAVAIL -- the token can't be checked right now
+ */
+typedef int sasl_server_oauthbearer_t(sasl_conn_t *conn,
+				      void *context,
+				      const sasl_oauthbearer_request_t *req,
+				      sasl_oauthbearer_result_t *res);
+#define SASL_CB_SERVER_OAUTHBEARER (0x8009)
+
 /**********************************
  * Common Client/server functions *
  **********************************/

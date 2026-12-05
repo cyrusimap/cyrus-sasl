@@ -118,8 +118,18 @@ if test "$gssapi" != no; then
 
   if test "$gss_impl" = "auto" -o "$gss_impl" = "mit"; then
     gss_failed=0
+    K5SUP=
     AC_CHECK_LIB(gssapi_krb5,gss_unwrap,gss_impl="mit",gss_failed=1,
                  ${GSSAPIBASE_LIBS} -lgssapi_krb5 -lkrb5 -lk5crypto -lcom_err ${LIB_SOCKET})
+    if test "$gss_failed" = "1"; then
+      # Static MIT libraries also need their private libkrb5support;
+      # the shared ones link it themselves.
+      gss_failed=0
+      AS_UNSET([ac_cv_lib_gssapi_krb5_gss_unwrap])
+      AC_CHECK_LIB(gssapi_krb5,gss_unwrap,[gss_impl="mit" K5SUP=-lkrb5support],
+                   gss_failed=1,
+                   ${GSSAPIBASE_LIBS} -lgssapi_krb5 -lkrb5 -lk5crypto -lcom_err -lkrb5support ${LIB_SOCKET})
+    fi
     if test "$gss_impl" != "auto" -a "$gss_failed" = "1"; then
       gss_impl="failed"
     fi
@@ -171,8 +181,11 @@ if test "$gssapi" != no; then
   fi
 
   if test "$gss_impl" = "mit"; then
-    GSSAPIBASE_LIBS="$GSSAPIBASE_LIBS -lgssapi_krb5 -lkrb5 -lk5crypto -lcom_err"
+    GSSAPIBASE_LIBS="$GSSAPIBASE_LIBS -lgssapi_krb5 -lkrb5 -lk5crypto -lcom_err ${K5SUP}"
     GSSAPIBASE_STATIC_LIBS="$GSSAPIBASE_LIBS $gssapi_dir/libgssapi_krb5.a $gssapi_dir/libkrb5.a $gssapi_dir/libk5crypto.a $gssapi_dir/libcom_err.a"
+    if test -n "$K5SUP"; then
+      GSSAPIBASE_STATIC_LIBS="$GSSAPIBASE_STATIC_LIBS $gssapi_dir/libkrb5support.a"
+    fi
   elif test "$gss_impl" = "heimdal"; then
     CPPFLAGS="$CPPFLAGS"
     GSSAPIBASE_LIBS="$GSSAPIBASE_LIBS -lgssapi -lkrb5 -lasn1 -lroken ${LIB_CRYPT} -lcom_err"

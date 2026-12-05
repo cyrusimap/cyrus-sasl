@@ -156,9 +156,6 @@ typedef int socklen_t;
 #endif
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1300)
-/* The following two defines will prevent our own definitions below */
-#define HAVE_GETADDRINFO
-#define HAVE_GETNAMEINFO
 #define HAVE_STRUCT_SOCKADDR_STORAGE
 /* Unless _WIN32_WINNT > 0x0500, Ws2tcpip.h will try to find OS provided
    getaddrinfo at runtime. It will fallback to Microsoft emulation,
@@ -180,20 +177,6 @@ struct sockaddr_storage {
 #ifndef AF_INET6
 /* Define it to something that should never appear */
 #define	AF_INET6	AF_MAX
-#endif
-
-#ifndef HAVE_GETADDRINFO
-#define	getaddrinfo	sasl_getaddrinfo
-#define	freeaddrinfo	sasl_freeaddrinfo
-#define	gai_strerror	sasl_gai_strerror
-#endif
-
-#ifndef HAVE_GETNAMEINFO
-#define	getnameinfo	sasl_getnameinfo
-#endif
-
-#if !defined(HAVE_GETNAMEINFO) || !defined(HAVE_GETADDRINFO)
-#include "gai.h"
 #endif
 
 #ifndef AI_NUMERICHOST   /* support glibc 2.0.x */

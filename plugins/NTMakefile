@@ -40,14 +40,7 @@ PLUGINS=saslANONYMOUS.dll \
 
 generated_rc=saslANONYMOUS.rc saslPLAIN.rc saslSCRAM.rc saslGSSAPI.rc saslSASLDB.rc saslSQLITE.rc saslLDAPDB.rc
 
-# WS2tcpip.h included in Visual Studio 7 provides getaddrinfo, ...
-# emulation on Windows, so there is no need to build getaddrinfo.c
-
-!IF "$(VCVER)" == "6"
-compat_objs = getaddrinfo.obj getnameinfo.obj
-!ENDIF
-
-common_objs = plugin_common.obj $(compat_objs)
+common_objs = plugin_common.obj
 
 saslANONYMOUS_objs = anonymous.obj anonymous_init.obj $(common_objs)
 saslANONYMOUS_out = saslANONYMOUS.dll saslANONYMOUS.exp saslANONYMOUS.lib
@@ -185,10 +178,8 @@ CLEAN :
 	-@erase "*.idb"
 	-@erase "*.pdb"
 	-@erase "*.manifest"
-	-@erase getaddrinfo.c
 	-@erase allockey.c
 	-@erase db_lmdb.c
-	-@erase getnameinfo.c
 	-@erase plugin_common.h
 	-@erase plugin_common.c
 	-@erase $(generated_rc)

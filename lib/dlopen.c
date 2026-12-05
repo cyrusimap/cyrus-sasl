@@ -58,7 +58,7 @@
 #include <sasl.h>
 #include "saslint.h"
 
-#ifndef PIC
+#ifdef SASL_STATIC_PLUGINS
 #include <saslplug.h>
 #include "staticopen.h"
 #endif
@@ -426,7 +426,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
     DIR *dp;
     struct dirent *dir;
 #endif
-#ifndef PIC
+#ifdef SASL_STATIC_PLUGINS
     add_plugin_t *add_plugin;
     _sasl_plug_type type;
     _sasl_plug_rec *p;
@@ -441,7 +441,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 	|| ! verifyfile_cb->proc)
 	return SASL_BADPARAM;
 
-#ifndef PIC
+#ifdef SASL_STATIC_PLUGINS
     /* do all the static plugins first */
 
     for(cur_ep = entrypoints; cur_ep->entryname; cur_ep++) {
@@ -468,7 +468,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 		(void) add_plugin(p->name, p->plug);
 	}
     }
-#endif /* !PIC */
+#endif /* SASL_STATIC_PLUGINS */
 
 /* only do the following if:
  * 
@@ -476,7 +476,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
  *  AND we are not statically compiled
  *      OR we are statically compiled and TRY_DLOPEN_WHEN_STATIC is defined
  */
-#if defined(DO_DLOPEN) && (defined(PIC) || (!defined(PIC) && defined(TRY_DLOPEN_WHEN_STATIC)))
+#if defined(DO_DLOPEN) && (!defined(SASL_STATIC_PLUGINS) || defined(TRY_DLOPEN_WHEN_STATIC))
     /* get the path to the plugins */
     result = SASL_CB_FUNC(sasl_getpath_t, getpath_cb->proc)(getpath_cb->context,
 						    &path);
@@ -557,7 +557,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 	}
 
     } while ((c!='=') && (c!=0));
-#endif /* defined(DO_DLOPEN) && (!defined(PIC) || (defined(PIC) && defined(TRY_DLOPEN_WHEN_STATIC))) */
+#endif /* defined(DO_DLOPEN) && (!defined(SASL_STATIC_PLUGINS) || defined(TRY_DLOPEN_WHEN_STATIC)) */
 
     return SASL_OK;
 }

@@ -83,12 +83,16 @@ check_PROGRAMS = t_crypto \
 	t_srv \
 	t_cli \
 	t_initrace \
+	t_setpass \
 	$(NULL)
+
+t_setpass_SOURCES = t_setpass.c
+t_setpass_LDADD = $(COMMON_LDADD)
 
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto
+TESTS = t_crypto t_setpass
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

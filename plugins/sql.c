@@ -75,6 +75,12 @@ static void *_mysql_open(char *host, char *port, int usessl,
 	return NULL;
     }
     
+    /* A host that starts with '/' is the path of a Unix socket */
+    if (host && host[0] == '/') {
+	return mysql_real_connect(mysql, NULL, user, password, database,
+				  0, host, usessl ? CLIENT_SSL : 0);
+    }
+
     return mysql_real_connect(mysql, host, user, password, database,
 			      port ? strtoul(port, NULL, 10) : 0, NULL,
 			      usessl ? CLIENT_SSL : 0);
@@ -867,8 +873,8 @@ static void *sql_connect(sql_settings_t *settings, const sasl_utils_t *utils)
 	if (db_host != NULL) {  
 	    db_host[0] = '\0';
 
-	    /* loop till we find some text */
-	    while (!isalnum(db_host[0])) db_host++;
+	    /* skip the spaces after the comma */
+	    while (isspace((unsigned char) db_host[0])) db_host++;
 	}
 	
 	utils->log(utils->conn, SASL_LOG_DEBUG,
@@ -876,8 +882,10 @@ static void *sql_connect(sql_settings_t *settings, const sasl_utils_t *utils)
 		   settings->sql_database, cur_host,
 		   settings->sql_usessl ? " using SSL" : "");
 	
-	/* set the optional port */
-	if ((cur_port = strchr(cur_host, ':'))) *cur_port++ = '\0';
+	/* set the optional port; a socket path has none */
+	cur_port = NULL;
+	if (cur_host[0] != '/' && (cur_port = strchr(cur_host, ':')))
+	    *cur_port++ = '\0';
 	
 	conn = settings->sql_engine->sql_open(cur_host, cur_port,
 					      settings->sql_usessl,

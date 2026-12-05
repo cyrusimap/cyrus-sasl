@@ -1,0 +1,44 @@
+name: saslauthd rimap
+
+# saslauthd's rimap backend when DNS is down at startup.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'saslauthd/auth_rimap.c'
+      - 'tests/saslauthd-rimap/**'
+      - '.github/workflows/saslauthd-rimap.yml'
+  pull_request:
+    paths:
+      - 'saslauthd/auth_rimap.c'
+      - 'tests/saslauthd-rimap/**'
+      - '.github/workflows/saslauthd-rimap.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  saslauthd-rimap:
+    name: saslauthd rimap without DNS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool pkg-config make gcc libssl-dev
+
+      # Build as the runner user; the test needs root to edit
+      # /etc/resolv.conf and /etc/hosts.
+      - name: Build
+        run: |
+          NOCONFIGURE=1 ./autogen.sh
+          ./configure --without-icu --with-dblib=none
+          make -j"$(nproc)"
+
+      - name: Test
+        run: sudo tests/saslauthd-rimap/run.sh

@@ -113,9 +113,18 @@ jobs:
   # the installed libsasl2.a must carry the plugins, and pkg-config --static
   # must name everything needed to link it.
   static:
-    name: static libsasl2.a
+    name: static libsasl2.a${{ matrix.pic && ' (--with-pic)' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # --with-pic: the library and its built-in plugins must be
+        # position-independent, so that they link into a PIE (#895).
+        # Ubuntu's gcc makes PIE code by default, which would hide a
+        # missing -fPIC, so that build turns it off (and links its own
+        # programs non-PIE to match).
+        pic: [false, true]
 
     steps:
       - uses: actions/checkout@v4
@@ -131,6 +140,7 @@ jobs:
         run: |
           NOCONFIGURE=1 ./autogen.sh
           ./configure --disable-shared --enable-static --with-dblib=lmdb \
+            ${{ matrix.pic && '--with-pic CFLAGS="-g -O2 -fno-pie" LDFLAGS=-no-pie' || '' }} \
             --prefix="$PWD/inst"
 
       - name: Build and install
@@ -155,7 +165,7 @@ jobs:
               return 0;
           }
           EOF
-          cc $(pkg-config --cflags libsasl2) -o t_static t_static.c \
+          cc ${{ matrix.pic && '-fPIE -pie' || '' }} $(pkg-config --cflags libsasl2) -o t_static t_static.c \
              $(pkg-config --static --libs libsasl2)
           if ldd ./t_static | grep -q libsasl2; then
             echo "t_static is linked against a shared libsasl2"; exit 1

@@ -24,9 +24,9 @@ Description
 
     **sasl_getpath_t()** is used if the application wishes to use  a
     different  location  for  the  SASL mechanism drivers (the
-    shared library files). If this callback is not used SASL
-    will either use the location in the environment variable
-    SASL_PLUGINDIR or `/usr/lib/sasl2` by default.
+    shared library files).  Without this callback, SASL uses
+    SASL_PLUGINDIR from the environment, or the plugin directory
+    set at build time.
 
 
 Return Value

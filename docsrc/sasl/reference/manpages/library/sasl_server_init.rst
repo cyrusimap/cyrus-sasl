@@ -25,10 +25,9 @@ Description
     **sasl_server_init()** initializes SASL.  It  must  be  called
     before  any  calls to sasl_server_start, and only once per
     process.  This call initializes all SASL mechanism drivers
-    (e.g.  authentication mechanisms). These are usually found
-    in the /usr/lib/sasl2 directory but the directory  may  be
-    overridden  with the SASL_PLUGINDIR environment variable (or at
-    compile time).
+    (e.g.  authentication mechanisms).  They are loaded from the
+    plugin directory set at build time, or from SASL_PLUGINDIR in
+    the environment.  A SASL_CB_GETPATH callback overrides both.
 
     :param callbacks: specifies the base callbacks for all client connections.
         See the :saslman:`sasl_callbacks(3)` man page for more information.

@@ -83,9 +83,9 @@ typedef int		    intptr_t;
 #endif
 
 /* Registry key that contains the locations of the plugins */
-#define SASL_ROOT_KEY _T("SOFTWARE\\Carnegie Mellon\\Project Cyrus\\SASL Library")
-#define SASL_PLUGIN_PATH_ATTR _T("SearchPath")
-#define SASL_CONF_PATH_ATTR _T("ConfFile")
+#define SASL_ROOT_KEY "SOFTWARE\\Carnegie Mellon\\Project Cyrus\\SASL Library"
+#define SASL_PLUGIN_PATH_ATTR "SearchPath"
+#define SASL_CONF_PATH_ATTR "ConfFile"
 
 /* : This should probably be replaced with a call to a function
    : that gets the proper value from Registry */

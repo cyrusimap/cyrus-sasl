@@ -168,26 +168,38 @@ int sasl_setpass(sasl_conn_t *conn,
     if ((flags & SASL_SET_DISABLE || !(flags & SASL_SET_NOPLAIN)) &&
 	sasl_auxprop_store(NULL, NULL, NULL) == SASL_OK) {
 
+	struct propctx *store_ctx;
+
 	tried_setpass++;
 
-	if (flags & SASL_SET_DISABLE) {
+	/* Store from a context of its own: the connection's holds whatever
+	   was looked up for it, and the store would write all of that back
+	   (an unset property is a delete), while the request would clear
+	   the connection's values. */
+	store_ctx = prop_new(0);
+	if (store_ctx == NULL) {
+	    result = SASL_NOMEM;
+	} else if (flags & SASL_SET_DISABLE) {
 	    pass = NULL;
 	    passlen = 0;
-	    result = prop_request(s_conn->sparams->propctx, user_delete_request);
+	    result = prop_request(store_ctx, user_delete_request);
 	} else {
-	    result = prop_request(s_conn->sparams->propctx, password_request);
+	    result = prop_request(store_ctx, password_request);
 	}
 	if (result == SASL_OK) {
 	    /* NOTE: When deleting users, this will work in a backward compatible way */
-	    result = prop_set(s_conn->sparams->propctx, SASL_AUX_PASSWORD_PROP,
+	    result = prop_set(store_ctx, SASL_AUX_PASSWORD_PROP,
 			      pass, passlen);
 	}
 	if (result == SASL_OK && flags & SASL_SET_DISABLE) {
-	    result = prop_set(s_conn->sparams->propctx, SASL_AUX_ALL,
+	    result = prop_set(store_ctx, SASL_AUX_ALL,
 			      NULL, 0);
 	}
 	if (result == SASL_OK) {
-	    result = sasl_auxprop_store(conn, s_conn->sparams->propctx, user);
+	    result = sasl_auxprop_store(conn, store_ctx, user);
+	}
+	if (store_ctx != NULL) {
+	    prop_dispose(&store_ctx);
 	}
 	if (result != SASL_OK) {
 	    _sasl_log(conn, SASL_LOG_ERR,

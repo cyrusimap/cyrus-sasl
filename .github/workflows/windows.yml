@@ -42,10 +42,10 @@ jobs:
       - name: Configure
         run: |
           NOCONFIGURE=1 ./autogen.sh
-          # The Windows code expects UNICODE, as the MSVC projects set it.
-          # It mixes char and TCHAR pointers, which MSVC only warns about
-          # but GCC 14 rejects.
-          ./configure CPPFLAGS="-DUNICODE -D_UNICODE" \
+          # Build without UNICODE, which the MSVC projects set: the library
+          # must use the wide-character API either way.  GCC 14 rejects
+          # some pointer mismatches that MSVC only warns about.
+          ./configure \
             CFLAGS="-g -O2 -Wno-error=incompatible-pointer-types" \
             --with-dblib=none --without-saslauthd \
             --without-authdaemond --without-pam
@@ -64,6 +64,11 @@ jobs:
           make -C tests t_initrace.exe
           cd tests
           T_PLUGINDIR="$(cygpath -m "$PWD/../plugins/.libs")" ./t_initrace
+          # Plugins load from a directory outside the ANSI code page.
+          make t_plugdir.exe
+          dir="plugins-ü中"
+          cp -r ../plugins/.libs "$dir"
+          T_PLUGINDIR="$(cygpath -m "$PWD/$dir")" ./t_plugdir
 
       - name: Upload test logs
         if: failure()

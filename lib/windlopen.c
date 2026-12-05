@@ -48,12 +48,13 @@
 
 #include <config.h>
 #include <sasl.h>
-#include <tchar.h>
 #include "saslint.h"
 #include "staticopen.h"
 
-#define DLL_SUFFIX	_T(".dll")
-#define DLL_MASK	_T("*") DLL_SUFFIX
+/* Paths are UTF-8 at the API and wide inside, so that plugins load from
+ * directories whose names aren't in the ANSI code page (#560). */
+#define DLL_SUFFIX	L".dll"
+#define DLL_MASK	L"*" DLL_SUFFIX
 #define DLL_MASK_LEN	5 /* in symbols */
 
 const int _is_sasl_server_static = 0;
@@ -123,7 +124,7 @@ static int _sasl_plugin_load(const char *plugin, void *library,
 }
 
 /* loads a plugin library */
-static int _tsasl_get_plugin(TCHAR *tfile,
+static int _wsasl_get_plugin(WCHAR *wfile,
     const sasl_callback_t *verifyfile_cb,
     void **libraryptr)
 {
@@ -132,15 +133,10 @@ static int _tsasl_get_plugin(TCHAR *tfile,
     char *file;
     int retCode = SASL_OK;
 
-#ifdef UNICODE
-    file = _sasl_wchar_to_utf8(tfile);
+    file = _sasl_wchar_to_utf8(wfile);
     if (!file) {
-        retCode = SASL_NOMEM;
-        goto cleanup;
+        return SASL_NOMEM;
     }
-#else
-    file = (char*)tfile;
-#endif
     retCode = SASL_CB_FUNC(sasl_verifyfile_t, verifyfile_cb->proc)
 		    (verifyfile_cb->context, file, SASL_VRFY_PLUGIN);
     if (retCode != SASL_OK)
@@ -152,9 +148,10 @@ static int _tsasl_get_plugin(TCHAR *tfile,
         goto cleanup;
     }
 
-    if (!(library = LoadLibrary(tfile))) {
+    if (!(library = LoadLibraryW(wfile))) {
 	    _sasl_log(NULL, SASL_LOG_ERR,
-		      "unable to LoadLibrary %s: %s", file, GetLastError());
+		      "unable to LoadLibrary %s: error %lu", file,
+		      (unsigned long) GetLastError());
 	    sasl_FREE(newhead);
         retCode = SASL_FAIL;
         goto cleanup;
@@ -166,9 +163,7 @@ static int _tsasl_get_plugin(TCHAR *tfile,
 
     *libraryptr = library;
 cleanup:
-#ifdef UNICODE
     sasl_FREE(file);
-#endif
     return retCode;
 }
 
@@ -176,18 +171,14 @@ int _sasl_get_plugin(const char *file,
     const sasl_callback_t *verifyfile_cb,
     void **libraryptr)
 {
-#ifdef UNICODE
-    WCHAR *tfile = _sasl_utf8_to_wchar(file);
+    WCHAR *wfile = _sasl_utf8_to_wchar(file);
     int ret = SASL_NOMEM;
 
-    if (tfile) {
-        ret = _tsasl_get_plugin(tfile, verifyfile_cb, libraryptr);
-        sasl_FREE(tfile);
+    if (wfile) {
+        ret = _wsasl_get_plugin(wfile, verifyfile_cb, libraryptr);
+        sasl_FREE(wfile);
     }
     return ret;
-#else
-    return _tsasl_get_plugin((TCHAR*)file, verifyfile_cb, libraryptr);
-#endif
 }
 
 
@@ -208,19 +199,19 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 		       const sasl_callback_t *verifyfile_cb)
 {
     int result;
-    TCHAR cur_dir[PATH_MAX], full_name[PATH_MAX+2], prefix[PATH_MAX+2];
+    WCHAR cur_dir[PATH_MAX], full_name[PATH_MAX+2], prefix[PATH_MAX+2];
 				/* 1 for '\\' 1 for trailing '\0' */
-    TCHAR * pattern;
-    TCHAR c;
+    WCHAR * pattern;
+    WCHAR c;
     int pos;
     int retCode = SASL_OK;
     char *utf8path = NULL;
-    TCHAR *path=NULL;
+    WCHAR *path=NULL;
     int position;
     const add_plugin_list_t *cur_ep;
     struct _stat statbuf;		/* filesystem entry information */
     intptr_t fhandle;			/* file handle for _findnext function */
-    struct _tfinddata_t finddata;	/* data returned by _findnext() */
+    struct _wfinddata_t finddata;	/* data returned by _findnext() */
     size_t prefix_len;
     
     /* for static plugins */
@@ -274,14 +265,10 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
     if (result != SASL_OK) return result;
     if (!utf8path) return SASL_FAIL;
 
-#ifdef UNICODE
     path = _sasl_utf8_to_wchar(utf8path);
     if (!path) return SASL_FAIL;
-#else
-    path = (TCHAR*)utf8path;
-#endif
 
-    if (_tcslen(path) >= PATH_MAX) { /* no you can't buffer overrun */
+    if (wcslen(path) >= PATH_MAX) { /* no you can't buffer overrun */
 	    retCode = SASL_FAIL;
         goto cleanup;
     }
@@ -299,33 +286,33 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 
 
 /* : check to make sure that a valid directory name was passed in */
-	if (_tstat (cur_dir, &statbuf) < 0) {
+	if (_wstat (cur_dir, &statbuf) < 0) {
 	    continue;
 	}
 	if ((statbuf.st_mode & S_IFDIR) == 0) {
 	    continue;
 	}
 
-    _tcscpy(prefix, cur_dir);
-	prefix_len = _tcslen (prefix);
+    wcscpy(prefix, cur_dir);
+	prefix_len = wcslen (prefix);
 
 /* : Don't append trailing \ unless required */
 	if (prefix[prefix_len-1] != '\\') {
-        _tcscat(prefix,_T("\\"));
+        wcscat(prefix, L"\\");
 	    prefix_len++;
 	}
 
 	pattern = prefix;
 
 /* : Check that we have enough space for "*.dll" */
-	if ((prefix_len + DLL_MASK_LEN) > (sizeof(prefix) / sizeof(TCHAR) - 1)) {
+	if ((prefix_len + DLL_MASK_LEN) > (sizeof(prefix) / sizeof(WCHAR) - 1)) {
 	    _sasl_log(NULL, SASL_LOG_WARN, "plugin search mask is too big");
             continue;
 	}
 
-	_tcscat (prefix + prefix_len, _T("*") DLL_SUFFIX);
+	wcscat (prefix + prefix_len, DLL_MASK);
 
-        fhandle = _tfindfirst (pattern, &finddata);
+        fhandle = _wfindfirst (pattern, &finddata);
         if (fhandle == -1) {	/* no matching files */
             continue;
         }
@@ -340,7 +327,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 	    char plugname[PATH_MAX];
 	    int entries;
 
-	    length = _tcslen(finddata.name);
+	    length = wcslen(finddata.name);
 	    if (length < 5) { /* At least <Ch>.dll */
 		continue; /* can not possibly be what we're looking for */
 	    }
@@ -348,7 +335,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 /* : Check for overflow */
 	    if (length + prefix_len >= PATH_MAX) continue; /* too big */
 
-	    if (_tcscmp(finddata.name + (length - _tcslen(DLL_SUFFIX)), DLL_SUFFIX) != 0) {
+	    if (wcscmp(finddata.name + (length - wcslen(DLL_SUFFIX)), DLL_SUFFIX) != 0) {
 		continue;
 	    }
 
@@ -359,22 +346,18 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 
 /* : Construct full name from prefix and name */
 
-        _tcscpy (full_name, prefix);
-        _tcscat (full_name, finddata.name);
+        wcscpy (full_name, prefix);
+        wcscat (full_name, finddata.name);
 		
 /* cut off .dll suffix -- this only need be approximate */
-#ifdef UNICODE
         if (WideCharToMultiByte(CP_UTF8, 0, finddata.name, -1, plugname,
                                 sizeof(plugname), NULL, NULL) == 0) {
             continue;
         }
-#else
-        _tcscpy((TCHAR*)plugname, finddata.name);
-#endif
 	    c = strchr(plugname, '.');
 	    if (c != NULL) *c = '\0';
 
-	    result = _tsasl_get_plugin (full_name, verifyfile_cb, &library);
+	    result = _wsasl_get_plugin (full_name, verifyfile_cb, &library);
 
 	    if (result != SASL_OK) {
 		continue;
@@ -395,16 +378,14 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 		_sasl_remove_last_plugin();
 	    }
 
-	} while (_tfindnext (fhandle, &finddata) == 0);
+	} while (_wfindnext (fhandle, &finddata) == 0);
 	
 	_findclose (fhandle);
 
     } while ((c!='=') && (c!=0));
 
 cleanup:
-    if (sizeof(TCHAR) != sizeof(char)) {
-        sasl_FREE(path); /* It's always allocated in coversion to wchar */
-    }
+    sasl_FREE(path);
     return retCode;
 }
 

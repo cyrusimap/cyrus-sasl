@@ -163,6 +163,26 @@ GSSAPI
 
    Default: <SASL Service Name>@<Server FQDN>
 
+.. option:: gssapi_client_principal [<principal>]
+
+   Client principal to authenticate as, such as "HOST$@EXAMPLE.ORG".  The
+   client uses this principal's credentials from the credential cache or
+   the client keytab (KRB5_CLIENT_KTNAME) instead of the default ones.
+   This is a client option: the application must supply it through its
+   getopt callback.  It doesn't change the authorization identity.
+
+   Default: the credential cache's principal, or the first principal in
+   the client keytab
+
+.. option:: gssapi_target_principal [<principal>]
+
+   Kerberos principal of the server, such as "imap/mail.example.org@EXAMPLE.ORG".
+   Use this when the server's principal doesn't match the host name the
+   client connects to.  This is a client option: the application must
+   supply it through its getopt callback.
+
+   Default: <SASL Service Name>@<Server FQDN>
+
 LDAPDB
 ======
 

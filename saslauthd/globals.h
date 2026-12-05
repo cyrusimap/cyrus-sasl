@@ -37,8 +37,8 @@
  * ******************************************************************************
  ********************************************************************************/
 
-#ifndef _GLOBALS_H
-#define _GLOBALS_H
+#ifndef SASLAUTHD_GLOBALS_H
+#define SASLAUTHD_GLOBALS_H
 
 #include "mechanisms.h"
 
@@ -65,4 +65,4 @@ extern authmech_t       *auth_mech;
 #define CONCAT_LOGIN_REALM      (1 << 9)
 
 
-#endif  /* _GLOBALS_H */
+#endif  /* SASLAUTHD_GLOBALS_H */

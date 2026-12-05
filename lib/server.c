@@ -2048,6 +2048,40 @@ static int _sasl_checkpass(sasl_conn_t *conn,
  *  SASL_NOVERIFY -- user found, but no verifier
  *  SASL_NOUSER   -- user not found
  */
+/* Would this connection's security properties allow a plaintext password,
+ * as they would for a mechanism like PLAIN?  An external security layer
+ * that meets min_ssf makes a plaintext password acceptable. */
+static int plaintext_permitted(sasl_conn_t *conn)
+{
+    unsigned myflags;
+
+    if (conn->props.min_ssf > conn->external.ssf) {
+	sasl_seterror(conn, SASL_NOLOG,
+		      "plaintext passwords provide no security layer");
+	return SASL_TOOWEAK;
+    }
+
+    myflags = conn->props.security_flags & ~SASL_SEC_NONSTD_CBIND;
+    if (conn->external.ssf > 1) {
+	myflags &= ~SASL_SEC_NOPLAINTEXT;
+    }
+    if (myflags & SASL_SEC_NOPLAINTEXT) {
+	sasl_seterror(conn, SASL_NOLOG,
+		      "plaintext passwords need an encrypted connection");
+	return SASL_ENCRYPT;
+    }
+
+    /* the flags a plaintext password mechanism such as PLAIN offers */
+    myflags &= ~(SASL_SEC_NOANONYMOUS | SASL_SEC_PASS_CREDENTIALS);
+    if (myflags) {
+	sasl_seterror(conn, SASL_NOLOG,
+		      "security flags do not allow plaintext passwords");
+	return SASL_NOMECH;
+    }
+
+    return SASL_OK;
+}
+
 int sasl_checkpass(sasl_conn_t *conn,
 		   const char *user,
 		   unsigned userlen,
@@ -2058,9 +2092,12 @@ int sasl_checkpass(sasl_conn_t *conn,
     
     if (server_active()==0) return SASL_NOTINIT;
     
-    /* check if it's just a query if we are enabled */
-    if (!user)
-	return SASL_OK;
+    /* with no user, ask whether plaintext passwords are allowed */
+    if (!user) {
+	if (!conn) return SASL_OK;
+	if (conn->type != SASL_CONN_SERVER) PARAMERROR(conn);
+	RETURN_VAL(conn, plaintext_permitted(conn));
+    }
 
     if (!conn) return SASL_BADPARAM;
     

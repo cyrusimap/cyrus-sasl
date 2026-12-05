@@ -83,12 +83,24 @@ check_PROGRAMS = t_crypto \
 	t_srv \
 	t_cli \
 	t_initrace \
+	t_checkpass \
+	t_syslog \
+	t_plugdir \
 	$(NULL)
+
+t_checkpass_SOURCES = t_checkpass.c
+t_checkpass_LDADD = $(COMMON_LDADD)
+
+t_syslog_SOURCES = t_syslog.c
+t_syslog_LDADD = $(COMMON_LDADD)
+
+t_plugdir_SOURCES = t_plugdir.c
+t_plugdir_LDADD = $(COMMON_LDADD)
 
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto
+TESTS = t_crypto t_checkpass t_syslog
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng
@@ -147,6 +159,7 @@ if MACOSX
 # skip Mac OSX for now
 else
 	T_PLUGINDIR=$(abs_top_builddir)/plugins/.libs ./t_initrace || test $$? -eq 77
+	T_PLUGINDIR=$(abs_top_builddir)/plugins/.libs ./t_plugdir || test $$? -eq 77
 	$(PYTHON3) $(srcdir)/runtests.py $(CHECKARGS)
 endif
 

@@ -30,6 +30,15 @@ Description
         checked with the pwcheck_method. See :saslman:`sasl_callbacks(3)`  for
         information on how this parameter is set.
 
+        If *user* is NULL, **sasl_checkpass** checks only whether the
+        connection's security properties allow a plaintext password, as
+        they would for the PLAIN mechanism.  It returns
+        :c:macro:`SASL_ENCRYPT` if the connection sets
+        SASL_SEC_NOPLAINTEXT and has no external security layer,
+        :c:macro:`SASL_TOOWEAK` if *min_ssf* exceeds the external SSF,
+        :c:macro:`SASL_NOMECH` if other security flags rule plaintext
+        passwords out, and :c:macro:`SASL_OK` otherwise.
+
 
 Return value
 ============

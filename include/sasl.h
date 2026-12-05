@@ -1211,7 +1211,8 @@ LIBSASL_API int sasl_checkapop(sasl_conn_t *conn,
 			       const char *response, unsigned resplen);
 
 /* check if a plaintext password is valid
- *   if user is NULL, check if plaintext passwords are enabled
+ *   if user is NULL, check if the connection's security properties allow
+ *   plaintext passwords (always SASL_OK if conn is NULL)
  * inputs:
  *  user          -- user to query in current user_domain
  *  userlen       -- length of username, 0 = strlen(user)
@@ -1219,7 +1220,11 @@ LIBSASL_API int sasl_checkapop(sasl_conn_t *conn,
  *  passlen       -- length of password, 0 = strlen(pass)
  * returns 
  *  SASL_OK       -- success
- *  SASL_NOMECH   -- mechanism not supported
+ *  SASL_NOMECH   -- mechanism not supported, or (user NULL) the security
+ *                   flags don't allow plaintext passwords
+ *  SASL_ENCRYPT  -- (user NULL) plaintext passwords need an external
+ *                   security layer (SASL_SEC_NOPLAINTEXT)
+ *  SASL_TOOWEAK  -- (user NULL) min_ssf exceeds the external SSF
  *  SASL_NOVERIFY -- user found, but no verifier
  *  SASL_NOUSER   -- user not found
  */

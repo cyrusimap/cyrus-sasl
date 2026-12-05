@@ -1587,6 +1587,49 @@ _sasl_conn_getopt(void *context,
 }
 
 #ifdef HAVE_SYSLOG
+/* The syslog facility named by the syslog_facility option, or LOG_AUTH */
+static int _sasl_syslog_facility(sasl_conn_t *conn)
+{
+    static const struct {
+	const char *name;
+	int facility;
+    } facilities[] = {
+	{ "auth", LOG_AUTH },
+#ifdef LOG_AUTHPRIV
+	{ "authpriv", LOG_AUTHPRIV },
+#endif
+	{ "daemon", LOG_DAEMON },
+	{ "mail", LOG_MAIL },
+	{ "news", LOG_NEWS },
+	{ "user", LOG_USER },
+	{ "local0", LOG_LOCAL0 },
+	{ "local1", LOG_LOCAL1 },
+	{ "local2", LOG_LOCAL2 },
+	{ "local3", LOG_LOCAL3 },
+	{ "local4", LOG_LOCAL4 },
+	{ "local5", LOG_LOCAL5 },
+	{ "local6", LOG_LOCAL6 },
+	{ "local7", LOG_LOCAL7 },
+	{ NULL, 0 }
+    };
+    sasl_getopt_t *getopt;
+    void *context;
+    const char *name = NULL;
+    int i;
+
+    if (_sasl_getcallback(conn, SASL_CB_GETOPT, (sasl_callback_ft *)&getopt,
+			  &context) == SASL_OK && getopt) {
+	getopt(context, NULL, "syslog_facility", &name, NULL);
+    }
+    if (name) {
+	for (i = 0; facilities[i].name; i++) {
+	    if (!strcasecmp(name, facilities[i].name))
+		return facilities[i].facility;
+	}
+    }
+    return LOG_AUTH;
+}
+
 /* this is the default logging */
 static int _sasl_syslog(void *context,
 			int priority,
@@ -1632,7 +1675,8 @@ static int _sasl_syslog(void *context,
     }
     
     /* do the syslog call. Do not need to call openlog? */
-    syslog(syslog_priority | LOG_AUTH, "%s", message);
+    syslog(syslog_priority | _sasl_syslog_facility((sasl_conn_t *) context),
+	   "%s", message);
     
     return SASL_OK;
 }
@@ -2670,22 +2714,38 @@ _sasl_get_default_path(void *context __attribute__((unused)),
     DWORD res = SASL_OK;
     DWORD ValueType;		    /* value type */
     DWORD cbData;		    /* value size in bytes and later number of wchars */
-    TCHAR * ValueData = NULL;	    /* value */
+    WCHAR * ValueData = NULL;	    /* value */
     DWORD cbExpandedData;	    /* "expanded" value size in wchars */
-    TCHAR * ExpandedValueData = NULL;	/* "expanded" value */
-    TCHAR * tmp;
+    WCHAR * ExpandedValueData = NULL;	/* "expanded" value */
+    WCHAR * tmp;
+    WCHAR * key_name = NULL;
+    WCHAR * attr_name = NULL;
+    LONG opened;
 
     /* Validatation */
     if( ! reg_key_name || ! reg_attr_name || ! value ) {
 	return SASL_BADPARAM;
     }
 
+    /* The names are UTF-8; the registry is read with the wide API, so
+     * that values outside the ANSI code page survive (#560). */
+    key_name = _sasl_utf8_to_wchar(reg_key_name);
+    attr_name = _sasl_utf8_to_wchar(reg_attr_name);
+    if (!key_name || !attr_name) {
+	if (key_name) sasl_FREE(key_name);
+	if (attr_name) sasl_FREE(attr_name);
+	return SASL_NOMEM;
+    }
+
     /* Open the registry */
-    if( RegOpenKeyEx(HKEY_LOCAL_MACHINE,
-		       reg_key_name,
-		       0,
-		       KEY_READ,
-		       &hKey) != ERROR_SUCCESS ) {
+    opened = RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+			   key_name,
+			   0,
+			   KEY_READ,
+			   &hKey);
+    sasl_FREE(key_name);
+    if (opened != ERROR_SUCCESS) {
+	sasl_FREE(attr_name);
 
 	/* no registry key */
 	if( ! default_value ) {
@@ -2699,13 +2759,22 @@ _sasl_get_default_path(void *context __attribute__((unused)),
     /* registry key found */
     /* figure out value type and required buffer size */
     /* the size will include space for terminating NUL if required */
-    RegQueryValueEx (hKey,
-		     reg_attr_name,
-		     NULL,	    /* reserved */
-		     &ValueType,
-		     NULL,
-		     &cbData);
- 
+    if (RegQueryValueExW (hKey,
+			  attr_name,
+			  NULL,	    /* reserved */
+			  &ValueType,
+			  NULL,
+			  &cbData) != ERROR_SUCCESS) {
+	/* no such value: use the default, as with no key */
+	RegCloseKey(hKey);
+	sasl_FREE(attr_name);
+	if( ! default_value ) {
+	    *value = NULL;
+	    return SASL_OK;
+	}
+	return _sasl_strdup( default_value, value, NULL );
+    }
+
     /* Only accept string related types */
     if (ValueType != REG_EXPAND_SZ &&
 	ValueType != REG_MULTI_SZ &&
@@ -2715,14 +2784,14 @@ _sasl_get_default_path(void *context __attribute__((unused)),
     }
 
     /* Any high water mark? */
-    ValueData = sasl_ALLOC(cbData + 2 * sizeof(TCHAR)); /* extra bytes to insert null-terminator if it's missed */
+    ValueData = sasl_ALLOC(cbData + 2 * sizeof(WCHAR)); /* extra bytes to insert null-terminator if it's missed */
     if (ValueData == NULL) {
 	res = SASL_NOMEM;
 	goto CLEANUP;
     }
 
-    if (RegQueryValueEx(hKey,
-        reg_attr_name,
+    if (RegQueryValueExW(hKey,
+        attr_name,
         NULL,	    /* reserved */
         &ValueType,
         (LPBYTE)ValueData,
@@ -2730,7 +2799,7 @@ _sasl_get_default_path(void *context __attribute__((unused)),
         res = SASL_FAIL;
         goto CLEANUP;
     }
-    cbData /= sizeof(TCHAR); /* convert to number of symbols */
+    cbData /= sizeof(WCHAR); /* convert to number of symbols */
     ValueData[cbData] = '\0'; /* MS docs say we have to do that */
     ValueData[cbData + 1] = '\0'; /* for MULTI */
 
@@ -2738,14 +2807,14 @@ _sasl_get_default_path(void *context __attribute__((unused)),
     case REG_EXPAND_SZ:
         /* : A random starting guess */
         cbExpandedData = cbData + 1024;
-        ExpandedValueData = (TCHAR*)sasl_ALLOC(cbExpandedData * sizeof(TCHAR));
+        ExpandedValueData = (WCHAR*)sasl_ALLOC(cbExpandedData * sizeof(WCHAR));
         if (ExpandedValueData == NULL) {
 	    res = SASL_NOMEM;
             goto CLEANUP;
         }
 
 
-        cbExpandedData = ExpandEnvironmentStrings(
+        cbExpandedData = ExpandEnvironmentStringsW(
                                                   ValueData,
                                                   ExpandedValueData,
                                                   cbExpandedData);
@@ -2758,14 +2827,14 @@ _sasl_get_default_path(void *context __attribute__((unused)),
 
         /* : Must retry expansion with the bigger buffer */
         if (cbExpandedData > cbData + 1024) {
-	    tmp = sasl_REALLOC(ExpandedValueData, cbExpandedData * sizeof(TCHAR));
+	    tmp = sasl_REALLOC(ExpandedValueData, cbExpandedData * sizeof(WCHAR));
             if (tmp == NULL) {
 	        res = SASL_NOMEM;
                 goto CLEANUP;
             }
 	    ExpandedValueData = tmp;
 
-            cbExpandedData = ExpandEnvironmentStrings(
+            cbExpandedData = ExpandEnvironmentStringsW(
                                                       ValueData,
                                                       ExpandedValueData,
                                                       cbExpandedData);
@@ -2801,7 +2870,7 @@ _sasl_get_default_path(void *context __attribute__((unused)),
                 /* : Replace delimiting NUL with our delimiter characted */
                 tmp[0] = PATHS_DELIMITER;
             }
-            tmp += (_tcslen(tmp));
+            tmp += (wcslen(tmp));
         }
         break;
 
@@ -2818,20 +2887,17 @@ _sasl_get_default_path(void *context __attribute__((unused)),
 
 CLEANUP:
     RegCloseKey(hKey);
+    sasl_FREE(attr_name);
     if (ExpandedValueData != NULL) sasl_FREE(ExpandedValueData);
     if (res != SASL_OK) {
 	    if (ValueData != NULL) sasl_FREE(ValueData);
         return res;
     }
-    if (sizeof(TCHAR) != sizeof(char)) {
     /* convert to utf-8 for compatibility with other OS' */
-        *value = _sasl_wchar_to_utf8((WCHAR *)ValueData);
-        sasl_FREE(ValueData);
-        if (*value == NULL)
-            return SASL_FAIL;
-    } else {
-        *value = (char *)ValueData;
-    }
+    *value = _sasl_wchar_to_utf8(ValueData);
+    sasl_FREE(ValueData);
+    if (*value == NULL)
+        return SASL_FAIL;
     return res;
 }
 

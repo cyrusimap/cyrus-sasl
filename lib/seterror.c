@@ -105,13 +105,9 @@ void sasl_seterror(sasl_conn_t *conn,
 		   const char *fmt, ...) 
 {
   size_t outlen=0; /* current length of output buffer */
-  size_t pos = 0; /* current position in format string */
-  size_t formatlen;
   int result;
   sasl_log_t *log_cb = NULL;
   void *log_ctx;
-  int ival;
-  char *cval;
   va_list ap; /* varargs thing */
   char **error_buf;
   size_t *error_buf_len;
@@ -137,114 +133,12 @@ void sasl_seterror(sasl_conn_t *conn,
    cfm glue can't be rooting around in the internal structs */
   _sasl_get_errorbuf(conn, &error_buf, &error_buf_len);
 
-  formatlen = strlen(fmt);
-
-  va_start(ap, fmt); /* start varargs */
-
-  while(pos<formatlen)
-  {
-    if (fmt[pos]!='%') /* regular character */
-    {
-      result = _buf_alloc(error_buf, error_buf_len, outlen+1);
-      if (result != SASL_OK)
-	goto done;
-      (*error_buf)[outlen]=fmt[pos];
-      outlen++;
-      pos++;
-    } else { /* formating thing */
-      int done=0;
-      char frmt[10];
-      int frmtpos=1;
-      char tempbuf[21];
-      frmt[0]='%';
-      pos++;
-
-      while (done==0)
-      {
-	switch(fmt[pos])
-	  {
-	  case 's': /* need to handle this */
-	    cval = va_arg(ap, char *); /* get the next arg */
-	    result = _sasl_add_string(error_buf, error_buf_len,
-				      &outlen, cval);
-	      
-	    if (result != SASL_OK) /* add the string */
-	      goto done;
-
-	    done=1;
-	    break;
-
-	  case '%': /* double % output the '%' character */
-	    result = _buf_alloc(error_buf, error_buf_len, outlen+1);
-	    if (result != SASL_OK)
-	      goto done;
-	    (*error_buf)[outlen]='%';
-	    outlen++;
-	    done=1;
-	    break;
-
-	  case 'm': /* insert the errno string */
-	    result = _sasl_add_string(error_buf, error_buf_len,
-				      &outlen,
-				      strerror(va_arg(ap, int)));
-	    if (result != SASL_OK)
-	      goto done;
-	    done=1;
-	    break;
-
-	  case 'z': /* insert the sasl error string */
-	    result = _sasl_add_string(error_buf, error_buf_len,	&outlen,
-			 (char *)sasl_errstring(_sasl_seterror_usererr(
-					        va_arg(ap, int)),NULL,NULL));
-	    if (result != SASL_OK)
-	      goto done;
-	    done=1;
-	    break;
-
-	  case 'c':
-	    frmt[frmtpos++]=fmt[pos];
-	    frmt[frmtpos]=0;
-	    tempbuf[0] = (char) va_arg(ap, int); /* get the next arg */
-	    tempbuf[1]='\0';
-	    
-	    /* now add the character */
-	    result = _sasl_add_string(error_buf, error_buf_len,
-				      &outlen, tempbuf);
-	    if (result != SASL_OK)
-	      goto done;
-	    done=1;
-	    break;
-
-	  case 'd':
-	  case 'i':
-	    frmt[frmtpos++]=fmt[pos];
-	    frmt[frmtpos]=0;
-	    ival = va_arg(ap, int); /* get the next arg */
-
-	    snprintf(tempbuf,20,frmt,ival); /* have snprintf do the work */
-	    /* now add the string */
-	    result = _sasl_add_string(error_buf, error_buf_len,
-				      &outlen, tempbuf);
-	    if (result != SASL_OK)
-	      goto done;
-	    done=1;
-
-	    break;
-	  default: 
-	    frmt[frmtpos++]=fmt[pos]; /* add to the formating */
-	    frmt[frmtpos]=0;	    
-	    if (frmtpos>9) 
-	      done=1;
-	  }
-	pos++;
-	if (pos>formatlen)
-	  done=1;
-      }
-
-    }
-  }
-
-  (*error_buf)[outlen]='\0'; /* put 0 at end */
+  va_start(ap, fmt);
+  result = _sasl_vformat(error_buf, error_buf_len, &outlen, fmt, ap,
+			 &_sasl_seterror_usererr);
+  va_end(ap);
+  if (result != SASL_OK)
+      return;
 
 #ifndef SASL_OSX_CFMGLUE
   if(!(flags & SASL_NOLOG)) {
@@ -259,5 +153,5 @@ void sasl_seterror(sasl_conn_t *conn,
   }
 #endif /* SASL_OSX_CFMGLUE */
 done:
-  va_end(ap);
+  return;
 }

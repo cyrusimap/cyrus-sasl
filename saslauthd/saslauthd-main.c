@@ -146,6 +146,8 @@ static int 	pid_file_lock_fd; 		/* Descriptor to the open pid lock file  */
 static char	*pid_file;		/* Pid file name                         */
 static char	*pid_file_lock;		/* Pid lock file name                    */
 static int       startup_pipe[2] = { -1, -1 };
+static pid_t	*workers;		/* Prefork worker pids                   */
+static int	num_workers;		/* Number of entries in workers          */
 
 int main(int argc, char **argv) {
 	int		option;
@@ -159,6 +161,9 @@ int main(int argc, char **argv) {
 	logger(L_INFO, L_FUNC, "starting %s", argv[0]);
 
 	SET_AUTH_PARAMETERS(argc, argv);
+
+	/* detach_tty() replaces this with the daemon's pid */
+	master_pid = getpid();
 
 	g_argc = argc;
 	g_argv = argv;
@@ -358,9 +363,16 @@ int main(int argc, char **argv) {
         	if (flags & VERBOSE)
                 	logger(L_DEBUG, L_FUNC, "using process model");
 
+		workers = calloc(num_procs, sizeof(pid_t));
+
         	for (x = 1; x < num_procs; x++) {
-			if (have_baby() != 0)
-				continue;		/* parent */
+			pid_t pid = have_baby();
+
+			if (pid != 0) {			/* parent */
+				if (workers)
+					workers[num_workers++] = pid;
+				continue;
+			}
 
                 	break;				/* child  */
         	}
@@ -911,7 +923,18 @@ void server_exit(void) {
 		_exit(0);
 	}
 
-	kill(-master_pid, SIGTERM);
+	/*********************************************************
+	 * Stop the workers.  Signal our process group only if
+	 * we lead it: in the foreground, it's our caller's.
+	 **********************************************************/
+	if (getpgrp() == master_pid) {
+		kill(-master_pid, SIGTERM);
+	} else {
+		int x;
+
+		for (x = 0; x < num_workers; x++)
+			kill(workers[x], SIGTERM);
+	}
 
 	/*********************************************************
 	 * Tidy up and delete the pid_file. (close will release the lock)

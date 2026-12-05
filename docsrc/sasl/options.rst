@@ -324,7 +324,10 @@ SQL Plugin
 
 .. option:: sql_hostnames [<list of SQL servers>]
 
-   Comma separated list of SQL servers (in host[:port] format).
+   Comma separated list of SQL servers (in host[:port] format).  For
+   MySQL and PostgreSQL, an entry that starts with ``/`` is a Unix
+   socket: the socket file for MySQL, or the directory that holds it
+   for PostgreSQL.
 
 .. option:: sql_user <username>
 

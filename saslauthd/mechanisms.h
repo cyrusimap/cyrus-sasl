@@ -25,8 +25,8 @@
  * DAMAGE.
  * END COPYRIGHT */
 
-#ifndef _MECHANISMS_H
-#define _MECHANISMS_H
+#ifndef SASLAUTHD_MECHANISMS_H
+#define SASLAUTHD_MECHANISMS_H
 
 #include <config.h>
 
@@ -95,4 +95,4 @@ extern authmech_t *authmech;		/* auth mech daemon is using */
 # endif
 #endif
 
-#endif  /* _MECHANISMS_H */
+#endif  /* SASLAUTHD_MECHANISMS_H */

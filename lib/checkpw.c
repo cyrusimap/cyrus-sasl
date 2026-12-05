@@ -913,8 +913,8 @@ static int saslauthd_verify_password(sasl_conn_t *conn,
     close(s);
 #endif /* USE_DOORS */
   
-    if(freeme) free(freeme);
-    if(freemetoo) free(freemetoo);
+    free(freeme);
+    free(freemetoo);
 
     if (!strncmp(response, "OK", 2)) {
 	return SASL_OK;
@@ -928,8 +928,8 @@ static int saslauthd_verify_password(sasl_conn_t *conn,
     sasl_seterror(conn, 0, "saslauthd request too large");
 
  fail:
-    if (freeme) free(freeme);
-    if (freemetoo) free(freemetoo);
+    free(freeme);
+    free(freemetoo);
     return SASL_FAIL;
 }
 

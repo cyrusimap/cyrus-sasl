@@ -71,10 +71,8 @@ auth_dce(
 	 * to copy the message text into a static buffer and free the
 	 * space allocated inside of authenticate().
 	 */
-	if (reply != 0) {
-	    free(reply);
-	    reply = 0;
-	}
+	free(reply);
+	reply = 0;
 	if (msg == 0)
 	    RETURN("NO");
 	reply = malloc(strlen(msg) + sizeof("NO "));

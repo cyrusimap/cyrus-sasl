@@ -158,8 +158,7 @@ ret_error:
 	int y;
 
 	for (y = 0; y < i; y++)
-	    if (my_resp[y].resp != NULL)
-		free(my_resp[y].resp);
+	    free(my_resp[y].resp);
 	free(my_resp);
     }
     return PAM_CONV_ERR;

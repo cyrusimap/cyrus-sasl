@@ -2,8 +2,8 @@
  *
  * See COPYING file for License */
 
-#ifndef _SASLPREP_H_
-#define _SASLPREP_H_
+#ifndef SASLPREP_H
+#define SASLPREP_H
 
 #include <stddef.h>
 #include <saslplug.h>
@@ -40,4 +40,4 @@ int _plug_saslprep_mode(const sasl_utils_t *utils, const char *plugin_name,
 int _plug_saslprep(const sasl_utils_t *utils, const char *plugin_name,
 		   const char *in, size_t inlen, char **out, size_t *outlen);
 
-#endif /* _SASLPREP_H_ */
+#endif /* SASLPREP_H */

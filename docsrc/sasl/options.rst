@@ -96,6 +96,22 @@ SASL Library
 
    Default: ``icu`` when built with ICU, otherwise ``raw``
 
+.. option:: scram_secret_generate [yes|no]
+
+   When a password is set, also store a SCRAM secret (``authPassword``):
+   a salted, iterated hash SCRAM authenticates with, instead of the
+   plaintext ``userPassword``.  See :ref:`the FAQ <faq-plaintext>` for
+   storing no plaintext at all.
+
+   Default: no
+
+.. option:: scram_iteration_counter [<number>]
+
+   Iterations for the SCRAM secrets the server generates, from 4096 to
+   10000000.
+
+   Default: 4096
+
 Auxiliary Property Plugin
 =========================
 

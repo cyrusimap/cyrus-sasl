@@ -23,9 +23,9 @@ Description
 
 It  must  be  called  before  any  calls  to
 :saslman:`sasl_client_start(3)`. This call initializes all SASL client  drivers
-(e.g.  authentication mechanisms). These are usually found in the
-`/usr/lib/sasl2` directory but the directory may be overridden with
-the `SASL_PATH` environment variable.
+(e.g.  authentication mechanisms).  They are loaded from the plugin
+directory set at build time, or from `SASL_PLUGINDIR` in the
+environment.  A `SASL_CB_GETPATH` callback overrides both.
 
 Return Value
 ============

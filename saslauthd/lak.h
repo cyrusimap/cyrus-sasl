@@ -25,8 +25,8 @@
  * DAMAGE.
  * END COPYRIGHT */
 
-#ifndef _LAK_H
-#define _LAK_H
+#ifndef SASLAUTHD_LAK_H
+#define SASLAUTHD_LAK_H
 
 #include <ldap.h>
 #include <lber.h>
@@ -133,4 +133,4 @@ int lak_retrieve(LAK *, const char *, const char *, const char *, const char **,
 void lak_result_free(LAK_RESULT *);
 const char *lak_error(const int errno);
 
-#endif  /* _LAK_H */
+#endif  /* SASLAUTHD_LAK_H */

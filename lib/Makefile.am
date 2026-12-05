@@ -102,6 +102,16 @@ else
 install-exec-hook:
 endif
 
+# Without a shared library, libtool links libsasl2.la statically, so it
+# must name the built-in plugins' libraries.  With one, it links the shared
+# library, which doesn't need them; pkg-config --static names them for
+# static links.
+if SASL_SHARED
+SASL_LA_STATIC_DEPS = no
+else
+SASL_LA_STATIC_DEPS = yes
+endif
+
 libsasl2.a: libsasl2.la $(SASL_STATIC_OBJS)
 	@echo adding static plugins and dependencies
 	@# Add the static plugins to the archive libtool built and installs;
@@ -109,7 +119,8 @@ libsasl2.a: libsasl2.la $(SASL_STATIC_OBJS)
 	$(AR) cru .libs/$@ $(SASL_STATIC_OBJS)
 	$(RANLIB) .libs/$@
 	@# Include configured dependencies before plugin .la files exist.
-	@for i in ./libsasl2.la ../common/libplugin_common.la ../sasldb/libsasldb.la ../plugins/lib*.la; do \
+	@test "$(SASL_LA_STATIC_DEPS)" = yes || exit 0; \
+	for i in ./libsasl2.la ../common/libplugin_common.la ../sasldb/libsasldb.la ../plugins/lib*.la; do \
 	if test ! -f $$i; then continue; fi; . $$i; \
 	for j in $$dependency_libs $(SASL_STATIC_LIBS) foo; do \
 	case $$j in foo) ;; \

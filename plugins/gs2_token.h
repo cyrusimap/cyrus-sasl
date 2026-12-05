@@ -20,8 +20,8 @@
  * PERFORMANCE OF THIS SOFTWARE.
  */
 
-#ifndef _GS2_TOKEN_H_
-#define _GS2_TOKEN_H_ 1
+#ifndef GS2_TOKEN_H
+#define GS2_TOKEN_H 1
 
 #include <config.h>
 
@@ -55,4 +55,4 @@ gs2_oid_equal(const gss_OID o1, const gss_OID o2);
 #define gss_oid_equal gs2_oid_equal
 #endif
 
-#endif /* _GS2_TOKEN_H_ */
+#endif /* GS2_TOKEN_H */

@@ -36,8 +36,8 @@
  * ******************************************************************************
  ********************************************************************************/
 
-#ifndef _CACHE_H
-#define _CACHE_H
+#ifndef SASLAUTHD_CACHE_H
+#define SASLAUTHD_CACHE_H
 
 
 /* constant includes */
@@ -177,5 +177,5 @@ extern int cache_get_wlock(unsigned int);
 extern int cache_get_rlock(unsigned int);
 extern int cache_un_lock(unsigned int);
 
-#endif  /* _CACHE_H */
+#endif  /* SASLAUTHD_CACHE_H */
 

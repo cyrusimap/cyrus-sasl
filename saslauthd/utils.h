@@ -42,8 +42,8 @@
  * ******************************************************************************
  ********************************************************************************/
 
-#ifndef _UTILS_H
-#define _UTILS_H
+#ifndef SASLAUTHD_UTILS_H
+#define SASLAUTHD_UTILS_H
 
 #include <config.h>
 
@@ -86,4 +86,4 @@ extern ssize_t	rx_rec(int , void *, size_t);
 extern int	retry_writev(int, struct iovec *, int);
 
 
-#endif  /* _UTILS_H */
+#endif  /* SASLAUTHD_UTILS_H */

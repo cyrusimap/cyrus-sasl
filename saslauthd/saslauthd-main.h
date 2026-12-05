@@ -42,8 +42,8 @@
  *
  ****************************************************************************/
 
-#ifndef _SASLAUTHDMAIN_H
-#define _SASLAUTHDMAIN_H
+#ifndef SASLAUTHD_MAIN_H
+#define SASLAUTHD_MAIN_H
 
 #include <config.h>
 
@@ -107,4 +107,4 @@ extern void	ipc_init();
 extern void	ipc_loop();
 extern void	ipc_cleanup();
 
-#endif  /* _SASLAUTHDMAIN_H */
+#endif  /* SASLAUTHD_MAIN_H */

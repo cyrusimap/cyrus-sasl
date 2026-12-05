@@ -47,6 +47,14 @@
 #define SASLINT_H
 
 #include <config.h>
+
+/* SASL_STATIC_PLUGINS: this object goes into a library with the plugins
+ * built in.  Libtool defines PIC for the shared library's objects, but
+ * also for the static library's when configured --with-pic; without a
+ * shared library, the static one always has the plugins. */
+#if !defined(PIC) || !defined(DO_DLOPEN)
+#define SASL_STATIC_PLUGINS 1
+#endif
 #include "sasl.h"
 #include "saslplug.h"
 #include "saslutil.h"

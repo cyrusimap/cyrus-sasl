@@ -66,6 +66,17 @@ def missing_plain_prereqs(testdir):
     return None
 
 
+def saslauthd_path(testdir, prog):
+    return os.path.join(testdir, '../../saslauthd', prog)
+
+
+def missing_saslauthd_prereqs(testdir):
+    """ Return why the saslauthd tests can't run, or None if they can """
+    if not os.access(saslauthd_path(testdir, 'saslauthd'), os.X_OK):
+        return 'saslauthd not built (configure --without-saslauthd)'
+    return None
+
+
 def sanitizer_env():
     """ Sanitizer settings for test programs (see --enable-sanitizers)
 
@@ -563,6 +574,81 @@ def plain_tests(testdir):
 
     return err
 
+def saslauthd_uses_doors(testdir):
+    """ Whether saslauthd was built with the doors IPC (Solaris) """
+    with open(os.path.join(testdir, '../../config.h')) as f:
+        return any(line.startswith('#define USE_DOORS') for line in f)
+
+
+def saslauthd_foreground_exit_test(testdir):
+    """ saslauthd -d must stop its workers, and only them, on exit """
+    rundir = os.path.join(testdir, 'saslauthd-fg')
+    os.makedirs(rundir)
+    log = os.path.join(rundir, 'log')
+    # With doors, the door library runs threads, not prefork workers.
+    doors = saslauthd_uses_doors(testdir)
+    nworkers = 0 if doors else 2
+    if doors:
+        # Wait for the door to be attached.
+        ready = "grep -q 'door on:' \"$3\""
+    else:
+        # Wait for both workers: saslauthd listens on mux before it forks.
+        ready = "[ \"$(grep -c 'forked child:' \"$3\")\" -ge 2 ]"
+    # The shell stands in for whatever started saslauthd: it shares
+    # saslauthd's process group, and must survive saslauthd's exit.
+    script = """
+        "$1" -a getpwent -m "$2" -d -n 3 2>"$3" &
+        pid=$!
+        i=0
+        until READY || [ $i -ge 100 ]; do
+            sleep 0.1
+            i=$((i + 1))
+        done
+        kill -TERM $pid
+        wait $pid
+        echo "SURVIVED $?"
+    """.replace('READY', ready)
+    sh = subprocess.run(['sh', '-c', script, 'sh',
+                         saslauthd_path(testdir, 'saslauthd'), rundir, log],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                        start_new_session=True, timeout=30)
+    out = sh.stdout.decode('utf-8').strip()
+    if 'SURVIVED' not in out:
+        print("FAIL: saslauthd's exit killed its caller ({})".format(
+            sh.returncode))
+        return 1
+
+    with open(log) as f:
+        workers = [int(line.split()[-1]) for line in f
+                   if 'forked child:' in line]
+    if len(workers) != nworkers:
+        print("FAIL: expected {} forked workers, log shows {}".format(
+            nworkers, workers))
+        return 1
+    for _ in range(50):
+        alive = []
+        for pid in workers:
+            try:
+                os.kill(pid, 0)
+                alive.append(pid)
+            except ProcessLookupError:
+                pass
+        if not alive:
+            break
+        time.sleep(0.1)
+    if alive:
+        print("FAIL: workers still running: {}".format(alive))
+        for pid in alive:
+            os.kill(pid, signal.SIGKILL)
+        return 1
+
+    print("PASS: {}, workers {} stopped".format(out, workers))
+    return 0
+
+def saslauthd_tests(testdir):
+    return run_test('SASLAUTHD FOREGROUND EXIT',
+                    saslauthd_foreground_exit_test, testdir)
+
 if __name__ == "__main__":
 
     P = argparse.ArgumentParser(description='Cyrus SASL Tests')
@@ -582,6 +668,7 @@ if __name__ == "__main__":
     err = 0
     skipped = 0
     groups = (('SASLDB PLAIN', missing_plain_prereqs(T), plain_tests),
+              ('SASLAUTHD', missing_saslauthd_prereqs(T), saslauthd_tests),
               ('GSSAPI', missing_gssapi_prereqs(), gssapi_tests))
     for name, missing, run in groups:
         if missing:

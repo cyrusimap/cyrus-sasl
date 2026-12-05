@@ -102,10 +102,11 @@ else
 install-exec-hook:
 endif
 
-libsasl2.a: libsasl2.la $(SASL_STATIC_OBJS)
+libsasl2.a: libsasl2.la $(SASL_STATIC_LTOBJS)
 	@echo adding static plugins and dependencies
 	@# Add the static plugins to the archive libtool built and installs;
-	@# $@ itself is replaced by a link to it below.
+	@# $@ itself is replaced by a link to it below.  Compiling a .lo
+	@# leaves the object for the static library as the .o.
 	$(AR) cru .libs/$@ $(SASL_STATIC_OBJS)
 	$(RANLIB) .libs/$@
 	@# Include configured dependencies before plugin .la files exist.

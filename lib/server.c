@@ -839,7 +839,7 @@ static int server_init(const sasl_callback_t *callbacks,
     int ret;
     const sasl_callback_t *vf;
     const char *pluginfile = NULL;
-#ifdef PIC
+#ifndef SASL_STATIC_PLUGINS
     sasl_getopt_t *getopt;
     void *context;
 #endif
@@ -896,7 +896,7 @@ static int server_init(const sasl_callback_t *callbacks,
     /* load internal plugins */
     sasl_server_add_plugin("EXTERNAL", &external_server_plug_init);
 
-#ifdef PIC
+#ifndef SASL_STATIC_PLUGINS
     /* delayed loading of plugins? (DSO only, as it doesn't
      * make much [any] sense to delay in the static library case) */
     if (_sasl_getcallback(NULL, SASL_CB_GETOPT, (sasl_callback_ft *)&getopt, &context) 

@@ -1049,6 +1049,13 @@ fi
 AC_SUBST(SASL_MECHS)
 AC_SUBST(SASL_STATIC_SRCS)
 AC_SUBST(SASL_STATIC_OBJS)
+dnl The static plugins are compiled with libtool, so that they get its PIC
+dnl flags when configured --with-pic; it leaves the objects we archive.
+SASL_STATIC_LTOBJS=
+for o in $SASL_STATIC_OBJS; do
+  SASL_STATIC_LTOBJS="$SASL_STATIC_LTOBJS ${o%.o}.lo"
+done
+AC_SUBST(SASL_STATIC_LTOBJS)
 AC_SUBST(SASL_STATIC_LIBS)
 
 AC_ARG_WITH(plugindir, [  --with-plugindir=DIR    set the directory where plugins will

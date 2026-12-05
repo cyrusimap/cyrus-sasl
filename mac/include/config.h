@@ -109,8 +109,6 @@ struct in_addr {
 typedef unsigned int socklen_t;
 #endif /* HAVE_SOCKLEN_T */
 
-#include "gai.h"
-
 #ifndef NULL
 #define NULL (0L)
 #endif
@@ -260,13 +258,5 @@ struct iovec {
     char *iov_base; 
     long iov_len;
 };      
-
-#ifndef HAVE_GETADDRINFO
-#define        getaddrinfo     sasl_getaddrinfo
-#define        freeaddrinfo    sasl_freeaddrinfo
-#define        getnameinfo     sasl_getnameinfo
-#define        gai_strerror    sasl_gai_strerror
-#include "gai.h"
-#endif
 
 #endif /* CONFIG_H */

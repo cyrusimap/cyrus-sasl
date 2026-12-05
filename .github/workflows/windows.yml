@@ -44,17 +44,15 @@ jobs:
           NOCONFIGURE=1 ./autogen.sh
           # The Windows code expects UNICODE, as the MSVC projects set it.
           # It mixes char and TCHAR pointers, which MSVC only warns about
-          # but GCC 14 rejects.  The sample programs don't link: configure
-          # misses Windows' getaddrinfo, and the DLL doesn't export the
-          # replacement.
+          # but GCC 14 rejects.
           ./configure CPPFLAGS="-DUNICODE -D_UNICODE" \
             CFLAGS="-g -O2 -Wno-error=incompatible-pointer-types" \
             --with-dblib=none --without-saslauthd \
-            --without-authdaemond --without-pam --disable-sample
+            --without-authdaemond --without-pam
 
       # tests/ holds POSIX-only GSSAPI test programs; build everything else.
       - name: Build
-        run: make -j"$(nproc)" SUBDIRS="include sasldb common lib plugins utils"
+        run: make -j"$(nproc)" SUBDIRS="include sasldb common lib plugins utils sample"
 
       # The rest of the test suite needs sockets, socket_wrapper and a KDC.
       - name: Test

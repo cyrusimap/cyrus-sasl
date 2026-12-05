@@ -106,6 +106,7 @@ dist_man3_MANS = \
     man/sasl_log_t.3 \
     man/sasl_server_init.3 \
     man/sasl_server_new.3 \
+    man/sasl_server_oauthbearer_t.3 \
     man/sasl_server_start.3 \
     man/sasl_server_step.3 \
     man/sasl_server_userdb_checkpass_t.3 \

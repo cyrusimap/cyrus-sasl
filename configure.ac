@@ -1047,6 +1047,7 @@ fi
 if test "$enable_shared" = yes; then
 	AC_DEFINE(DO_DLOPEN,[],[Should we build a shared plugin (via dlopen) library?])
 fi
+AM_CONDITIONAL(SASL_SHARED, test "$enable_shared" = yes)
 
 dnl LDAPDB
 AC_ARG_ENABLE(ldapdb, [AS_HELP_STRING([--enable-ldapdb], [enable the LDAPDB plugin])],

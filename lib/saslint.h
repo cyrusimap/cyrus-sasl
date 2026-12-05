@@ -47,6 +47,7 @@
 #define SASLINT_H
 
 #include <config.h>
+#include <stdarg.h>
 #include "sasl.h"
 #include "saslplug.h"
 #include "saslutil.h"
@@ -443,6 +444,8 @@ extern int _sasl_strdup(const char *in, char **out, size_t *outlen);
 
 /* Basically a conditional call to realloc(), if we need more */
 int _buf_alloc(char **rwbuf, size_t *curlen, size_t newlen);
+int _sasl_vformat(char **out, size_t *alloclen, size_t *outlen,
+		  const char *fmt, va_list ap, int (*errmap)(int));
 
 /* convert an iovec to a single buffer */
 int _iovec_to_buf(const struct iovec *vec,

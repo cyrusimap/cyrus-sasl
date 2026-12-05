@@ -179,6 +179,16 @@ def setup_kdc(testdir, env):
         ], stdout=log, stderr=log, env=kenv, timeout=5)
     env['KRB5_CLIENT_KTNAME'] = keytab
 
+    # A client keytab whose first entry is unusable: its key is stale.
+    # Without gssapi_client_principal, the client picks that entry.
+    keytab = os.path.join(testdir, "multi.keytab")
+    for query in ("addprinc -randkey stale",
+                  "ktadd -k {} stale".format(keytab),
+                  "cpw -randkey stale",
+                  "ktadd -k {} -norandkey user".format(keytab)):
+        subprocess.check_call(["kadmin.local", "-q", query],
+                              stdout=log, stderr=log, env=kenv, timeout=5)
+
     # Add a service and genrate a keytab
     keytab = os.path.join(testdir, "test.keytab")
     subprocess.check_call([
@@ -385,6 +395,71 @@ def gssapi_channel_binding_mismatch_test(kenv):
         srv.stdout.read().decode('utf-8').strip()))
     return 1
 
+def gssapi_exchange(srv_args, cli_args, env):
+    """ Run t_gssapi_srv and t_gssapi_cli; raise if either fails """
+    srv = subprocess.Popen(["../tests/t_gssapi_srv"] + srv_args,
+                           stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, env=env)
+    srv.stdout.readline() # Wait for srv to say it is ready
+    cli = subprocess.Popen(["../tests/t_gssapi_cli"] + cli_args,
+                           stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, env=env)
+    try:
+        cli.wait(timeout=10)
+        if cli.returncode != 0:
+            # the server would wait for a client that never connects
+            srv.kill()
+        srv.wait(timeout=10)
+    except Exception as e:
+        print("Failed on {}".format(e));
+        cli.kill()
+        srv.kill()
+    if cli.returncode != 0 or srv.returncode != 0:
+        raise Exception("CLI ({}): {} --> SRV ({}): {}".format(
+            cli.returncode, cli.stderr.read().decode('utf-8'),
+            srv.returncode, srv.stderr.read().decode('utf-8')))
+    return "CLI({}) SRV({})".format(
+        cli.stdout.read().decode('utf-8').strip(),
+        srv.stdout.read().decode('utf-8').strip())
+
+def gssapi_expect(srv_args, cli_args, env, succeed):
+    """ Return 0 if the exchange succeeds or fails as expected """
+    try:
+        out = gssapi_exchange(srv_args, cli_args, env)
+    except Exception as e:
+        print("{}: {}".format("FAIL" if succeed else "PASS", e))
+        return 1 if succeed else 0
+    if succeed:
+        print("PASS: {}".format(out))
+        return 0
+    print("FAIL: This test should fail [{}]".format(out))
+    return 1
+
+def multi_keytab_env(kenv):
+    """ The stale-first client keytab, with an empty credential cache """
+    env = dict(kenv)
+    env['KRB5_CLIENT_KTNAME'] = os.path.join(
+        os.path.dirname(kenv['KRB5_CLIENT_KTNAME']), "multi.keytab")
+    env['KRB5CCNAME'] = "MEMORY:"
+    return env
+
+def gssapi_default_client_principal_test(kenv):
+    return gssapi_expect([], [], multi_keytab_env(kenv), False)
+
+def gssapi_client_principal_test(kenv):
+    return gssapi_expect([], ["-C", "user@REALM.TEST"],
+                         multi_keytab_env(kenv), True)
+
+def gssapi_default_target_test(kenv):
+    return gssapi_expect(["-p", "test@random.realm.test"],
+                         ["-h", "nowhere.realm.test"], kenv, False)
+
+def gssapi_target_principal_test(kenv):
+    return gssapi_expect(["-p", "test@random.realm.test"],
+                         ["-h", "nowhere.realm.test",
+                          "-T", "test/random.realm.test@REALM.TEST"],
+                         kenv, True)
+
 def gss_spnego_basic_test(kenv):
     try:
         srv = subprocess.Popen(["../tests/t_gssapi_srv", "-N"],
@@ -459,6 +534,11 @@ def gssapi_tests(testdir):
     err += run_test('GSSAPI CHANNEL BINDING', gssapi_channel_binding_test, kenv)
     err += run_test('GSSAPI CHANNEL BINDING MISMTACH',
                     gssapi_channel_binding_mismatch_test, kenv)
+    err += run_test('GSSAPI DEFAULT CLIENT PRINCIPAL',
+                    gssapi_default_client_principal_test, kenv)
+    err += run_test('GSSAPI CLIENT PRINCIPAL', gssapi_client_principal_test, kenv)
+    err += run_test('GSSAPI DEFAULT TARGET', gssapi_default_target_test, kenv)
+    err += run_test('GSSAPI TARGET PRINCIPAL', gssapi_target_principal_test, kenv)
     err += run_test('GSS-SPNEGO BASIC', gss_spnego_basic_test, kenv)
     err += run_test('GSS-SPNEGO 0 MAXSSF', gss_spnego_zeromaxssf_test, kenv)
 

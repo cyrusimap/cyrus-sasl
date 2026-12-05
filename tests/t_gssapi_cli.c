@@ -18,6 +18,8 @@
 
 const char *testpass = NULL;
 const char *testhost = NULL;
+const char *client_principal = NULL;
+const char *target_principal = NULL;
 
 static int setup_socket(void)
 {
@@ -61,6 +63,28 @@ static int get_user(void *context __attribute__((unused)),
     return SASL_OK;
 }
 
+static int get_opt(void *context __attribute__((unused)),
+                   const char *plugin_name __attribute__((unused)),
+                   const char *option,
+                   const char **result,
+                   unsigned *len)
+{
+    const char *value = NULL;
+
+    if (!strcmp(option, "gssapi_client_principal"))
+        value = client_principal;
+    else if (!strcmp(option, "gssapi_target_principal"))
+        value = target_principal;
+
+    if (!value)
+        return SASL_FAIL;
+
+    *result = value;
+    if (len) *len = strlen(value);
+
+    return SASL_OK;
+}
+
 static int get_pass(sasl_conn_t *conn __attribute__((unused)),
           void *context __attribute__((unused)),
           int id,
@@ -90,7 +114,7 @@ static int get_pass(sasl_conn_t *conn __attribute__((unused)),
 
 int main(int argc, char *argv[])
 {
-    sasl_callback_t callbacks[4] = {};
+    sasl_callback_t callbacks[5] = {};
     char buf[8192];
     const char *chosenmech;
     sasl_conn_t *conn;
@@ -105,14 +129,20 @@ int main(int argc, char *argv[])
     bool spnego = false;
     bool zeromaxssf = false;
 
-    while ((c = getopt(argc, argv, "c:h:P:zN")) != EOF) {
+    while ((c = getopt(argc, argv, "c:C:h:P:T:zN")) != EOF) {
         switch (c) {
         case 'c':
             parse_cb(&cb, cb_buf, 256, optarg);
             break;
+        case 'C':
+            client_principal = optarg;
+            break;
 	case 'h':
 	    testhost = optarg;
 	    break;
+        case 'T':
+            target_principal = optarg;
+            break;
         case 'P':
             plain = 1;
             testpass = optarg;
@@ -132,8 +162,8 @@ int main(int argc, char *argv[])
     callbacks[0].id = SASL_CB_GETPATH;
     callbacks[0].proc = SASL_CB_PROC(&getpath);
     callbacks[0].context = NULL;
-    callbacks[1].id = SASL_CB_LIST_END;
-    callbacks[1].proc = NULL;
+    callbacks[1].id = SASL_CB_GETOPT;
+    callbacks[1].proc = SASL_CB_PROC(&get_opt);
     callbacks[1].context = NULL;
     callbacks[2].id = SASL_CB_LIST_END;
     callbacks[2].proc = NULL;
@@ -141,15 +171,18 @@ int main(int argc, char *argv[])
     callbacks[3].id = SASL_CB_LIST_END;
     callbacks[3].proc = NULL;
     callbacks[3].context = NULL;
+    callbacks[4].id = SASL_CB_LIST_END;
+    callbacks[4].proc = NULL;
+    callbacks[4].context = NULL;
 
     if (plain) {
         sasl_mech = "PLAIN";
 
-        callbacks[1].id = SASL_CB_AUTHNAME;
-        callbacks[1].proc = SASL_CB_PROC(&get_user);
+        callbacks[2].id = SASL_CB_AUTHNAME;
+        callbacks[2].proc = SASL_CB_PROC(&get_user);
 
-        callbacks[2].id = SASL_CB_PASS;
-        callbacks[2].proc = SASL_CB_PROC(&get_pass);
+        callbacks[3].id = SASL_CB_PASS;
+        callbacks[3].proc = SASL_CB_PROC(&get_pass);
     }
 
     r = sasl_client_init(callbacks);

@@ -68,6 +68,41 @@ This is a Microsoft specific customization of GSSAPI.
 Described in the `Microsoft documentation <https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/e1cbe214-d73b-4c58-aad2-bee399ccdfb8>`_ and :rfc:`4178`
 
 
+.. _MECH-OAUTHBEARER:
+
+OAUTHBEARER
+-----------
+
+Defined in :rfc:`7628`
+
+The client sends an OAuth 2.0 bearer token, as PLAIN sends a password.
+Offer it only over TLS.
+
+The client takes the token from the ``SASL_CB_PASS`` callback.  The
+server hands it to the application's ``SASL_CB_SERVER_OAUTHBEARER``
+callback (see :saslman:`sasl_server_oauthbearer_t(3)`), and doesn't
+offer OAUTHBEARER without one.  When the token is rejected, the client
+is sent the error, and the ``oauthbearer_openid_configuration`` option
+if set.
+
+.. _MECH-XOAUTH2:
+
+XOAUTH2
+-------
+
+Google's older form of OAUTHBEARER, which Gmail and Microsoft 365
+accept.  It isn't an IETF standard; use OAUTHBEARER where you can.
+
+Defined by Google's `OAuth 2.0 Mechanism
+<https://developers.google.com/gmail/imap/xoauth2-protocol>`_ page.
+
+The client sends ``user=`` and the token, with no authorization
+identity, host or port.  It works like OAUTHBEARER, with the same
+callbacks: the server passes the ``user=`` name to the callback as the
+authzid, and the token's user must match it.  A rejected token gets an
+HTTP status code (400, 401 or 403) instead of an error code, and no
+``openid-configuration``.  Offer it only over TLS.
+
 .. _MECH-PLAIN:
 
 PLAIN
@@ -126,9 +161,13 @@ of the mechanisms provided by the Cyrus SASL Library.
 +-------------+---------+---------+----------+--------+---------+--------+------+--------+-----------+--------------+----------+-------+------+------+
 | GSS-SPNEGO  | 256     | X       | X        |        |         | X      | X    | X      | X         |              |          |       |      | X    |
 +-------------+---------+---------+----------+--------+---------+--------+------+--------+-----------+--------------+----------+-------+------+------+
+| OAUTHBEARER | 0       |         |          |        |         | X      | X    |        | X         |              |          | X     |      |      |
++-------------+---------+---------+----------+--------+---------+--------+------+--------+-----------+--------------+----------+-------+------+------+
 | PLAIN       | 0       |         |          |        |         | X      | X    |        | X         |              |          | X     |      |      |
 +-------------+---------+---------+----------+--------+---------+--------+------+--------+-----------+--------------+----------+-------+------+------+
 | SCRAM       | 0       | X       | X        |        |         | X      |      | X      | X         |              | X        | X     | X    | X    |
++-------------+---------+---------+----------+--------+---------+--------+------+--------+-----------+--------------+----------+-------+------+------+
+| XOAUTH2     | 0       |         |          |        |         | X      | X    |        | X         |              |          |       |      |      |
 +-------------+---------+---------+----------+--------+---------+--------+------+--------+-----------+--------------+----------+-------+------+------+
 
 ..  Helpfully generated  from https://www.tablesgenerator.com/text_tables

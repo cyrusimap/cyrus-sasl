@@ -1,0 +1,530 @@
+/* The OAUTHBEARER (RFC 7628) and XOAUTH2 mechanisms.
+ *
+ * The server is driven with raw client messages, to check the parsers
+ * and what the SASL_CB_SERVER_OAUTHBEARER callback sees and returns.
+ * Then the client and server run full exchanges, for a good token and a
+ * bad one.
+ *
+ * Plugins come from T_PLUGINDIR, or the build tree.
+ *
+ * Exit status: 0 on success, 1 on failure.
+ */
+
+#include "config.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <sasl.h>
+#include <saslplug.h>
+
+static int failures = 0;
+
+#define CHECK(what, cond) do {					\
+	if (cond) printf("PASS: %s\n", what);			\
+	else { printf("FAIL: %s (line %d)\n", what, __LINE__);	\
+	       failures++; }					\
+    } while (0)
+
+/* What the callback saw last */
+static struct {
+    int called;
+    char authzid[64];
+    int have_authzid;
+    char token[64];
+    unsigned tokenlen;
+    char host[64];
+    unsigned port;
+    char kvpairs[128];		/* "key=value;" for each */
+} seen;
+
+/* Tokens: "good" is alice's; "tryagain" can't be checked now;
+   "scoped" lacks a scope; anything else is invalid. */
+static int t_oauthbearer(sasl_conn_t *conn __attribute__((unused)),
+			 void *context __attribute__((unused)),
+			 const sasl_oauthbearer_request_t *req,
+			 sasl_oauthbearer_result_t *res)
+{
+    const sasl_oauthbearer_kvpair_t *kv;
+
+    memset(&seen, 0, sizeof(seen));
+    seen.called = 1;
+    if (req->authzid) {
+	seen.have_authzid = 1;
+	snprintf(seen.authzid, sizeof(seen.authzid), "%s", req->authzid);
+    }
+    snprintf(seen.token, sizeof(seen.token), "%s", req->token);
+    seen.tokenlen = req->tokenlen;
+    if (req->host) snprintf(seen.host, sizeof(seen.host), "%s", req->host);
+    seen.port = req->port;
+    if (SASL_HAS_MEMBER(sasl_oauthbearer_request_t, req, kvpairs)) {
+	for (kv = req->kvpairs; kv->key; kv++) {
+	    size_t n = strlen(seen.kvpairs);
+	    snprintf(seen.kvpairs + n, sizeof(seen.kvpairs) - n, "%s=%s;",
+		     kv->key, kv->value);
+	}
+    }
+
+    if (!strcmp(req->token, "good")) {
+	res->user = "alice";
+	return SASL_OK;
+    }
+    if (!strcmp(req->token, "tryagain")) {
+	return SASL_TRYAGAIN;
+    }
+    if (!strcmp(req->token, "scoped")) {
+	res->status = "insufficient_scope";
+	res->scope = "mail \"read\"";
+    }
+    return SASL_BADAUTH;
+}
+
+static const char *plugindir;
+
+static int t_getpath(void *context __attribute__((unused)),
+		     const char **path)
+{
+    *path = plugindir;
+    return SASL_OK;
+}
+
+static int t_getopt(void *context __attribute__((unused)),
+		    const char *plugin_name __attribute__((unused)),
+		    const char *option,
+		    const char **result, unsigned *len)
+{
+    if (!strcmp(option, "oauthbearer_openid_configuration")) {
+	*result = "https://sso.example.org/.well-known/openid-configuration";
+    } else if (!strcmp(option, "log_level")) {
+	*result = "0";
+    } else {
+	return SASL_FAIL;
+    }
+    if (len) *len = (unsigned) strlen(*result);
+    return SASL_OK;
+}
+
+static const sasl_callback_t global_callbacks[] = {
+    { SASL_CB_GETPATH, (sasl_callback_ft) &t_getpath, NULL },
+    { SASL_CB_GETOPT, (sasl_callback_ft) &t_getopt, NULL },
+    { SASL_CB_LIST_END, NULL, NULL }
+};
+
+static const sasl_callback_t server_callbacks[] = {
+    { SASL_CB_SERVER_OAUTHBEARER, (sasl_callback_ft) &t_oauthbearer, NULL },
+    { SASL_CB_LIST_END, NULL, NULL }
+};
+
+static sasl_conn_t *new_server(int with_callback, unsigned flags,
+			       sasl_ssf_t ext_ssf)
+{
+    sasl_conn_t *conn = NULL;
+    sasl_security_properties_t secprops;
+
+    if (sasl_server_new("imap", "server.example.org", NULL, NULL, NULL,
+			with_callback ? server_callbacks : NULL,
+			0, &conn) != SASL_OK) {
+	printf("FAIL: sasl_server_new\n");
+	exit(1);
+    }
+    memset(&secprops, 0, sizeof(secprops));
+    secprops.maxbufsize = 65536;
+    secprops.security_flags = flags;
+    sasl_setprop(conn, SASL_SEC_PROPS, &secprops);
+    if (ext_ssf) sasl_setprop(conn, SASL_SSF_EXTERNAL, &ext_ssf);
+    return conn;
+}
+
+static int offered_mech(sasl_conn_t *conn, const char *mech)
+{
+    const char *list = NULL;
+    char want[32];
+
+    if (sasl_listmech(conn, NULL, " ", " ", " ", &list, NULL, NULL)
+	!= SASL_OK || !list) {
+	return 0;
+    }
+    snprintf(want, sizeof(want), " %s ", mech);
+    return strstr(list, want) != NULL;
+}
+
+static int offered(sasl_conn_t *conn)
+{
+    return offered_mech(conn, "OAUTHBEARER");
+}
+
+/* Start a server exchange with a raw client message */
+static int server_start_mech(sasl_conn_t *conn, const char *mech,
+			     const char *msg, unsigned len,
+			     const char **out, unsigned *outlen)
+{
+    memset(&seen, 0, sizeof(seen));
+    return sasl_server_start(conn, mech, msg, len, out, outlen);
+}
+
+static int server_start(sasl_conn_t *conn, const char *msg, unsigned len,
+			const char **out, unsigned *outlen)
+{
+    return server_start_mech(conn, "OAUTHBEARER", msg, len, out, outlen);
+}
+
+#define MSG(s) s, (unsigned) (sizeof(s) - 1)
+
+static void test_offered(void)
+{
+    sasl_conn_t *conn;
+
+    conn = new_server(0, 0, 0);
+    CHECK("not offered without the callback", !offered(conn));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    CHECK("offered with the callback", offered(conn));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, SASL_SEC_NOPLAINTEXT, 0);
+    CHECK("not offered for NOPLAINTEXT without TLS", !offered(conn));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, SASL_SEC_NOPLAINTEXT, 256);
+    CHECK("offered for NOPLAINTEXT with TLS", offered(conn));
+    sasl_dispose(&conn);
+}
+
+static void test_server(void)
+{
+    sasl_conn_t *conn;
+    const char *out, *user;
+    unsigned outlen;
+    int r;
+
+    /* RFC 7628 section 4.1 */
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,a=alice,\001host=server.example.org\001"
+			       "port=143\001auth=Bearer good\001\001"),
+		     &out, &outlen);
+    CHECK("good token", r == SASL_OK);
+    CHECK("callback sees the authzid",
+	  seen.have_authzid && !strcmp(seen.authzid, "alice"));
+    CHECK("callback sees the token",
+	  !strcmp(seen.token, "good") && seen.tokenlen == 4);
+    CHECK("callback sees host and port",
+	  !strcmp(seen.host, "server.example.org") && seen.port == 143);
+    CHECK("callback sees no other pairs", seen.kvpairs[0] == '\0');
+    user = NULL;
+    sasl_getprop(conn, SASL_USERNAME, (const void **) &user);
+    CHECK("user is alice", user && !strcmp(user, "alice"));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer good\001\001"),
+		     &out, &outlen);
+    CHECK("no authzid", r == SASL_OK && !seen.have_authzid &&
+	  !seen.host[0] && seen.port == 0);
+    user = NULL;
+    sasl_getprop(conn, SASL_USERNAME, (const void **) &user);
+    CHECK("user comes from the token", user && !strcmp(user, "alice"));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("y,,\001auth=bearer   good\001"
+			       "foo=bar baz\001qux=\001\001"), &out, &outlen);
+    CHECK("other pairs, lowercase scheme", r == SASL_OK &&
+	  !strcmp(seen.kvpairs, "foo=bar baz;qux=;"));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,a=bob,\001auth=Bearer good\001\001"),
+		     &out, &outlen);
+    CHECK("token for alice can't act as bob", r != SASL_OK);
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,a=a=2Cb=3Dc,\001auth=Bearer x\001\001"),
+		     &out, &outlen);
+    CHECK("authzid is decoded",
+	  seen.have_authzid && !strcmp(seen.authzid, "a,b=c"));
+    sasl_dispose(&conn);
+
+    /* RFC 7628 section 4.3 */
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer scoped\001\001"),
+		     &out, &outlen);
+    CHECK("bad token gets an error", r == SASL_CONTINUE);
+    CHECK("error has status, scope and openid-configuration",
+	  out && outlen == strlen(out) &&
+	  !strcmp(out, "{\"status\":\"insufficient_scope\","
+		  "\"scope\":\"mail \\\"read\\\"\","
+		  "\"openid-configuration\":"
+		  "\"https://sso.example.org/.well-known/openid-configuration\"}"));
+    r = sasl_server_step(conn, MSG("\001"), &out, &outlen);
+    CHECK("acknowledged error fails", r == SASL_BADAUTH);
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer bad\001\001"),
+		     &out, &outlen);
+    CHECK("status defaults to invalid_token", r == SASL_CONTINUE && out &&
+	  !strncmp(out, "{\"status\":\"invalid_token\",", 26));
+    r = sasl_server_step(conn, MSG("x"), &out, &outlen);
+    CHECK("anything but kvsep after an error", r == SASL_BADPROT);
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer tryagain\001\001"),
+		     &out, &outlen);
+    CHECK("temporary failure", r == SASL_TRYAGAIN);
+    sasl_dispose(&conn);
+}
+
+static void test_xoauth2(void)
+{
+    sasl_conn_t *conn;
+    const char *out, *user;
+    unsigned outlen;
+    int r;
+
+    conn = new_server(0, 0, 0);
+    CHECK("xoauth2: not offered without the callback",
+	  !offered_mech(conn, "XOAUTH2"));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    CHECK("xoauth2: offered with the callback",
+	  offered_mech(conn, "XOAUTH2"));
+    r = server_start_mech(conn, "XOAUTH2",
+			  MSG("user=alice\001auth=Bearer good\001\001"),
+			  &out, &outlen);
+    CHECK("xoauth2: good token", r == SASL_OK);
+    CHECK("xoauth2: user is passed as the authzid",
+	  seen.have_authzid && !strcmp(seen.authzid, "alice") &&
+	  !strcmp(seen.token, "good") && !seen.host[0] && seen.port == 0 &&
+	  seen.kvpairs[0] == '\0');
+    user = NULL;
+    sasl_getprop(conn, SASL_USERNAME, (const void **) &user);
+    CHECK("xoauth2: user is alice", user && !strcmp(user, "alice"));
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start_mech(conn, "XOAUTH2",
+			  MSG("user=bob\001auth=Bearer good\001\001"),
+			  &out, &outlen);
+    CHECK("xoauth2: token for alice isn't bob's", r != SASL_OK);
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start_mech(conn, "XOAUTH2",
+			  MSG("user=alice\001auth=Bearer scoped\001\001"),
+			  &out, &outlen);
+    CHECK("xoauth2: bad token gets an error", r == SASL_CONTINUE && out &&
+	  !strcmp(out, "{\"status\":\"403\",\"schemes\":\"Bearer\","
+		  "\"scope\":\"mail \\\"read\\\"\"}"));
+    r = sasl_server_step(conn, "", 0, &out, &outlen);
+    CHECK("xoauth2: empty response fails", r == SASL_BADAUTH);
+    sasl_dispose(&conn);
+
+    conn = new_server(1, 0, 0);
+    r = server_start_mech(conn, "XOAUTH2",
+			  MSG("user=alice\001auth=Bearer bad\001\001"),
+			  &out, &outlen);
+    CHECK("xoauth2: invalid token is 401", r == SASL_CONTINUE && out &&
+	  !strcmp(out, "{\"status\":\"401\",\"schemes\":\"Bearer\"}"));
+    r = sasl_server_step(conn, MSG("\001"), &out, &outlen);
+    CHECK("xoauth2: kvsep isn't the acknowledgement", r == SASL_BADPROT);
+    sasl_dispose(&conn);
+
+    {
+	static const struct {
+	    const char *what;
+	    const char *msg;
+	} cases[] = {
+	    { "GS2 header", "n,,\001auth=Bearer good\001\001" },
+	    { "no user", "auth=Bearer good\001\001" },
+	    { "empty user", "user=\001auth=Bearer good\001\001" },
+	    { "no auth", "user=alice\001\001" },
+	    { "other key", "user=alice\001host=x\001auth=Bearer good\001\001" },
+	    { "bad token", "user=alice\001auth=Bearer go*d\001\001" },
+	    { "unterminated", "user=alice\001auth=Bearer good\001" },
+	};
+	unsigned i;
+
+	for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+	    char what[80];
+
+	    conn = new_server(1, 0, 0);
+	    r = server_start_mech(conn, "XOAUTH2", cases[i].msg,
+				  (unsigned) strlen(cases[i].msg),
+				  &out, &outlen);
+	    snprintf(what, sizeof(what), "xoauth2: rejects %s", cases[i].what);
+	    CHECK(what, r == SASL_BADPROT && !seen.called);
+	    sasl_dispose(&conn);
+	}
+    }
+}
+
+static void test_malformed(void)
+{
+    static const struct {
+	const char *what;
+	const char *msg;
+    } cases[] = {
+	{ "channel binding", "p=tls-unique,,\001auth=Bearer good\001\001" },
+	{ "no GS2 header", "\001auth=Bearer good\001\001" },
+	{ "bad authzid encoding", "n,a=a=2Xb,\001auth=Bearer good\001\001" },
+	{ "empty authzid", "n,a=,\001auth=Bearer good\001\001" },
+	{ "no auth", "n,,\001host=x\001\001" },
+	{ "not Bearer", "n,,\001auth=Basic good\001\001" },
+	{ "empty token", "n,,\001auth=Bearer \001\001" },
+	{ "bad token character", "n,,\001auth=Bearer go*d\001\001" },
+	{ "repeated auth", "n,,\001auth=Bearer good\001auth=Bearer good\001\001" },
+	{ "bad port", "n,,\001port=14x\001auth=Bearer good\001\001" },
+	{ "big port", "n,,\001port=65536\001auth=Bearer good\001\001" },
+	{ "bad key", "n,,\001a-b=c\001auth=Bearer good\001\001" },
+	{ "unterminated", "n,,\001auth=Bearer good\001" },
+	{ "data after the end", "n,,\001auth=Bearer good\001\001x" },
+	{ "control character", "n,,\001x=\002\001auth=Bearer good\001\001" },
+	{ "lone kvsep first", "\001" },
+    };
+    unsigned i;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+	sasl_conn_t *conn = new_server(1, 0, 0);
+	const char *out;
+	unsigned outlen;
+	char what[80];
+	int r;
+
+	r = server_start(conn, cases[i].msg, (unsigned) strlen(cases[i].msg),
+			 &out, &outlen);
+	snprintf(what, sizeof(what), "rejects %s", cases[i].what);
+	CHECK(what, r == SASL_BADPROT && !seen.called);
+	sasl_dispose(&conn);
+    }
+}
+
+static const char *client_token;
+
+static int t_getsimple(void *context __attribute__((unused)), int id,
+		       const char **result, unsigned *len)
+{
+    if (id != SASL_CB_AUTHNAME) return SASL_FAIL;
+    *result = "alice";
+    if (len) *len = 5;
+    return SASL_OK;
+}
+
+static int t_getsecret(sasl_conn_t *conn __attribute__((unused)),
+		       void *context __attribute__((unused)), int id,
+		       sasl_secret_t **psecret)
+{
+    static union {
+	sasl_secret_t s;
+	char buf[sizeof(sasl_secret_t) + 64];
+    } secret;
+
+    if (id != SASL_CB_PASS) return SASL_FAIL;
+    secret.s.len = (unsigned long) strlen(client_token);
+    memcpy(secret.s.data, client_token, secret.s.len + 1);
+    *psecret = &secret.s;
+    return SASL_OK;
+}
+
+static const sasl_callback_t client_callbacks[] = {
+    { SASL_CB_AUTHNAME, (sasl_callback_ft) &t_getsimple, NULL },
+    { SASL_CB_PASS, (sasl_callback_ft) &t_getsecret, NULL },
+    { SASL_CB_LIST_END, NULL, NULL }
+};
+
+/* Run a full exchange; returns the server's result */
+static int exchange_mech(const char *mechname, const char *token,
+			 int *client_result)
+{
+    sasl_conn_t *client = NULL, *server;
+    const char *in = NULL, *out = NULL, *mech;
+    unsigned inlen = 0, outlen = 0;
+    int cr, sr;
+
+    client_token = token;
+    server = new_server(1, 0, 0);
+    if (sasl_client_new("imap", "server.example.org", NULL,
+			"192.0.2.1;143", client_callbacks, 0,
+			&client) != SASL_OK) {
+	printf("FAIL: sasl_client_new\n");
+	exit(1);
+    }
+
+    cr = sasl_client_start(client, mechname, NULL, &out, &outlen, &mech);
+    sr = SASL_BADPROT;
+    if (cr == SASL_CONTINUE) {
+	sr = sasl_server_start(server, mechname, out, outlen,
+			       &in, &inlen);
+	while (sr == SASL_CONTINUE) {
+	    cr = sasl_client_step(client, in, inlen, NULL, &out, &outlen);
+	    if (cr != SASL_CONTINUE && cr != SASL_OK) break;
+	    sr = sasl_server_step(server, out, outlen, &in, &inlen);
+	}
+    }
+    *client_result = cr;
+    sasl_dispose(&client);
+    sasl_dispose(&server);
+    return sr;
+}
+
+static int exchange(const char *token, int *client_result)
+{
+    return exchange_mech("OAUTHBEARER", token, client_result);
+}
+
+static void test_client(void)
+{
+    int cr, sr;
+
+    sr = exchange("good", &cr);
+    CHECK("client: good token", sr == SASL_OK && cr == SASL_CONTINUE);
+    CHECK("client: sends authzid, host and port",
+	  !strcmp(seen.authzid, "alice") &&
+	  !strcmp(seen.host, "server.example.org") && seen.port == 143);
+
+    sr = exchange("bad", &cr);
+    CHECK("client: bad token fails after the error",
+	  sr == SASL_BADAUTH && cr == SASL_CONTINUE);
+
+    sr = exchange_mech("XOAUTH2", "good", &cr);
+    CHECK("xoauth2 client: good token", sr == SASL_OK &&
+	  cr == SASL_CONTINUE && !strcmp(seen.authzid, "alice") &&
+	  !seen.host[0]);
+
+    sr = exchange_mech("XOAUTH2", "bad", &cr);
+    CHECK("xoauth2 client: bad token fails after the error",
+	  sr == SASL_BADAUTH && cr == SASL_CONTINUE);
+}
+
+int main(void)
+{
+    int r;
+
+    plugindir = getenv("T_PLUGINDIR");
+    if (!plugindir || !*plugindir) plugindir = T_BUILD_PLUGINDIR;
+
+    r = sasl_server_init(global_callbacks, "t_oauthbearer");
+    if (r != SASL_OK) {
+	printf("FAIL: sasl_server_init: %d\n", r);
+	return 1;
+    }
+    r = sasl_client_init(global_callbacks);
+    if (r != SASL_OK) {
+	printf("FAIL: sasl_client_init: %d\n", r);
+	return 1;
+    }
+
+    test_offered();
+    test_server();
+    test_malformed();
+    test_xoauth2();
+    test_client();
+
+    sasl_client_done();
+    sasl_server_done();
+    return failures ? 1 : 0;
+}

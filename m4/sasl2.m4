@@ -535,7 +535,8 @@ AC_TRY_CPP([
 #error SASL_VERSION_STEP not defined
 #endif
 
-#if SASL_VERSION_MAJOR < $1 || SASL_VERSION_MINOR < $2 || SASL_VERSION_STEP < $3
+#if (SASL_VERSION_MAJOR * 65536 + SASL_VERSION_MINOR * 256 + SASL_VERSION_STEP) < \
+    ($1 * 65536 + $2 * 256 + $3)
 #error SASL version is less than $1.$2.$3
 #endif
 ],,

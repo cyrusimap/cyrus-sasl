@@ -1587,6 +1587,49 @@ _sasl_conn_getopt(void *context,
 }
 
 #ifdef HAVE_SYSLOG
+/* The syslog facility named by the syslog_facility option, or LOG_AUTH */
+static int _sasl_syslog_facility(sasl_conn_t *conn)
+{
+    static const struct {
+	const char *name;
+	int facility;
+    } facilities[] = {
+	{ "auth", LOG_AUTH },
+#ifdef LOG_AUTHPRIV
+	{ "authpriv", LOG_AUTHPRIV },
+#endif
+	{ "daemon", LOG_DAEMON },
+	{ "mail", LOG_MAIL },
+	{ "news", LOG_NEWS },
+	{ "user", LOG_USER },
+	{ "local0", LOG_LOCAL0 },
+	{ "local1", LOG_LOCAL1 },
+	{ "local2", LOG_LOCAL2 },
+	{ "local3", LOG_LOCAL3 },
+	{ "local4", LOG_LOCAL4 },
+	{ "local5", LOG_LOCAL5 },
+	{ "local6", LOG_LOCAL6 },
+	{ "local7", LOG_LOCAL7 },
+	{ NULL, 0 }
+    };
+    sasl_getopt_t *getopt;
+    void *context;
+    const char *name = NULL;
+    int i;
+
+    if (_sasl_getcallback(conn, SASL_CB_GETOPT, (sasl_callback_ft *)&getopt,
+			  &context) == SASL_OK && getopt) {
+	getopt(context, NULL, "syslog_facility", &name, NULL);
+    }
+    if (name) {
+	for (i = 0; facilities[i].name; i++) {
+	    if (!strcasecmp(name, facilities[i].name))
+		return facilities[i].facility;
+	}
+    }
+    return LOG_AUTH;
+}
+
 /* this is the default logging */
 static int _sasl_syslog(void *context,
 			int priority,
@@ -1632,7 +1675,8 @@ static int _sasl_syslog(void *context,
     }
     
     /* do the syslog call. Do not need to call openlog? */
-    syslog(syslog_priority | LOG_AUTH, "%s", message);
+    syslog(syslog_priority | _sasl_syslog_facility((sasl_conn_t *) context),
+	   "%s", message);
     
     return SASL_OK;
 }

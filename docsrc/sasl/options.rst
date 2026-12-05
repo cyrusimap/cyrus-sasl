@@ -50,6 +50,15 @@ SASL Library
 
    Default: 1 (SASL_LOG_ERR)
 
+.. option:: syslog_facility [<facility>]
+
+   Syslog facility used by the library's default logger, when the
+   application has no ``SASL_CB_LOG`` callback: one of ``auth``,
+   ``authpriv``, ``daemon``, ``mail``, ``news``, ``user`` or
+   ``local0`` through ``local7``.
+
+   Default: auth
+
 .. option:: mech_list [<mechanism list>]
 
    Whitespace separated list of mechanisms to allow (e.g. 'plain

@@ -651,9 +651,9 @@ else
 fi
 
 dnl OAUTHBEARER
-AC_ARG_ENABLE(oauthbearer, [  --enable-oauthbearer    enable OAUTHBEARER and XOAUTH2 authentication [[yes]] ],
-  oauthbearer=$enableval,
-  oauthbearer=yes)
+AC_ARG_ENABLE(oauthbearer,
+  AS_HELP_STRING([--disable-oauthbearer], [disable OAUTHBEARER and XOAUTH2 authentication]),
+  oauthbearer=$enableval, oauthbearer=yes)
 
 AC_MSG_CHECKING(OAUTHBEARER and XOAUTH2)
 if test "$oauthbearer" != no; then

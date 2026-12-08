@@ -33,7 +33,7 @@
 /* PUBLIC DEPENDENCIES */
 /* Authentication mechanism dispatch table definition */
 typedef struct {
-    char *name;				/* name of the mechanism */
+    const char *name;			/* name of the mechanism */
     int (*initialize)(void);		/* initialization function */
     char *(*authenticate)(const char *, const char *,
 			  const char *, const char *,

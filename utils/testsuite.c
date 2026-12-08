@@ -217,13 +217,13 @@ int test_getsimple(void *context __attribute__((unused)), int id,
 /* callbacks we support */
 static sasl_callback_t client_callbacks[] = {
   {
-    SASL_CB_GETREALM, (sasl_callback_ft)test_getrealm, NULL
+    SASL_CB_GETREALM, SASL_CB_PROC(test_getrealm), NULL
   }, {
-    SASL_CB_USER, (sasl_callback_ft)test_getsimple, NULL
+    SASL_CB_USER, SASL_CB_PROC(test_getsimple), NULL
   }, {
-    SASL_CB_AUTHNAME, (sasl_callback_ft)test_getsimple, NULL
+    SASL_CB_AUTHNAME, SASL_CB_PROC(test_getsimple), NULL
   }, {
-    SASL_CB_PASS, (sasl_callback_ft)test_getsecret, NULL    
+    SASL_CB_PASS, SASL_CB_PROC(test_getsecret), NULL
   }, {
     SASL_CB_LIST_END, NULL, NULL
   }
@@ -506,7 +506,7 @@ int good_getopt(void *context __attribute__((unused)),
 }
 
 static struct sasl_callback goodsasl_cb[] = {
-    { SASL_CB_GETOPT, (sasl_callback_ft)&good_getopt, NULL },
+    { SASL_CB_GETOPT, SASL_CB_PROC(&good_getopt), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 
@@ -525,7 +525,7 @@ int givebadpath(void * context __attribute__((unused)),
 }
 
 static struct sasl_callback withbadpathsasl_cb[] = {
-    { SASL_CB_GETPATH, (sasl_callback_ft)&givebadpath, NULL },
+    { SASL_CB_GETPATH, SASL_CB_PROC(&givebadpath), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 #endif
@@ -539,7 +539,7 @@ int giveokpath(void * context __attribute__((unused)),
 }
 
 static struct sasl_callback withokpathsasl_cb[] = {
-    { SASL_CB_GETPATH, (sasl_callback_ft)&giveokpath, NULL },
+    { SASL_CB_GETPATH, SASL_CB_PROC(&giveokpath), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 
@@ -572,8 +572,8 @@ static int proxy_authproc(sasl_conn_t *conn,
 }
 
 static struct sasl_callback goodsaslproxy_cb[] = {
-    { SASL_CB_PROXY_POLICY, (sasl_callback_ft)&proxy_authproc, NULL },
-    { SASL_CB_GETOPT, (sasl_callback_ft)&good_getopt, NULL },
+    { SASL_CB_PROXY_POLICY, SASL_CB_PROC(&proxy_authproc), NULL },
+    { SASL_CB_GETOPT, SASL_CB_PROC(&good_getopt), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 

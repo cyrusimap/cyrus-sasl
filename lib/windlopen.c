@@ -141,7 +141,7 @@ static int _tsasl_get_plugin(TCHAR *tfile,
 #else
     file = (char*)tfile;
 #endif
-    retCode = ((sasl_verifyfile_t *)(verifyfile_cb->proc))
+    retCode = SASL_CB_FUNC(sasl_verifyfile_t, verifyfile_cb->proc)
 		    (verifyfile_cb->context, file, SASL_VRFY_PLUGIN);
     if (retCode != SASL_OK)
         goto cleanup;
@@ -269,7 +269,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
     }
 
     /* get the path to the plugins */
-    result = ((sasl_getpath_t *)(getpath_cb->proc))(getpath_cb->context,
+    result = SASL_CB_FUNC(sasl_getpath_t, getpath_cb->proc)(getpath_cb->context,
 						    &utf8path);
     if (result != SASL_OK) return result;
     if (!utf8path) return SASL_FAIL;

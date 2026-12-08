@@ -63,7 +63,6 @@ static int nconfiglist = 0;
 int sasl_config_init(const char *filename)
 {
     FILE *infile;
-    int lineno = 0;
     int alloced = 0;
     char buf[4096];
     char *p, *key;
@@ -78,8 +77,6 @@ int sasl_config_init(const char *filename)
     }
     
     while (fgets(buf, sizeof(buf), infile)) {
-	lineno++;
-
 	if (buf[strlen(buf)-1] == '\n') buf[strlen(buf)-1] = '\0';
 	for (p = buf; *p && isspace((int) *p); p++);
 	if (!*p || *p == '#') continue;

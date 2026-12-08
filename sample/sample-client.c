@@ -680,14 +680,14 @@ main(int argc, char *argv[])
 
   /* log */
   callback->id = SASL_CB_LOG;
-  callback->proc = (sasl_callback_ft)&sasl_my_log;
+  callback->proc = SASL_CB_PROC(&sasl_my_log);
   callback->context = NULL;
   ++callback;
   
   /* getpath */
   if (searchpath) {
     callback->id = SASL_CB_GETPATH;
-    callback->proc = (sasl_callback_ft)&getpath;
+    callback->proc = SASL_CB_PROC(&getpath);
     callback->context = searchpath;
     ++callback;
   }
@@ -695,7 +695,7 @@ main(int argc, char *argv[])
   /* user */
   if (userid) {
     callback->id = SASL_CB_USER;
-    callback->proc = (sasl_callback_ft)&simple;
+    callback->proc = SASL_CB_PROC(&simple);
     callback->context = userid;
     ++callback;
   }
@@ -703,7 +703,7 @@ main(int argc, char *argv[])
   /* authname */
   if (authid) {
     callback->id = SASL_CB_AUTHNAME;
-    callback->proc = (sasl_callback_ft)&simple;
+    callback->proc = SASL_CB_PROC(&simple);
     callback->context = authid;
     ++callback;
   }
@@ -711,26 +711,26 @@ main(int argc, char *argv[])
   if (realm!=NULL)
   {
     callback->id = SASL_CB_GETREALM;
-    callback->proc = (sasl_callback_ft)&getrealm;
+    callback->proc = SASL_CB_PROC(&getrealm);
     callback->context = realm;
     callback++;
   }
 
   /* password */
   callback->id = SASL_CB_PASS;
-  callback->proc = (sasl_callback_ft)&getsecret;
+  callback->proc = SASL_CB_PROC(&getsecret);
   callback->context = NULL;
   ++callback;
 
   /* echoprompt */
   callback->id = SASL_CB_ECHOPROMPT;
-  callback->proc = (sasl_callback_ft)&prompt;
+  callback->proc = SASL_CB_PROC(&prompt);
   callback->context = NULL;
   ++callback;
 
   /* noechoprompt */
   callback->id = SASL_CB_NOECHOPROMPT;
-  callback->proc = (sasl_callback_ft)&prompt;
+  callback->proc = SASL_CB_PROC(&prompt);
   callback->context = NULL;
   ++callback;
 
@@ -739,7 +739,7 @@ main(int argc, char *argv[])
    * The callback also works with a callbacks-only library build.
    */
   callback->id = SASL_CB_CRYPTO;
-  callback->proc = (sasl_callback_ft)&_sasl_cng_getcrypto;
+  callback->proc = SASL_CB_PROC(&_sasl_cng_getcrypto);
   callback->context = NULL;
   ++callback;
 #endif

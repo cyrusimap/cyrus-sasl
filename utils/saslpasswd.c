@@ -253,7 +253,7 @@ int good_getopt(void *context __attribute__((unused)),
 }
 
 static struct sasl_callback goodsasl_cb[] = {
-    { SASL_CB_GETOPT, (sasl_callback_ft)&good_getopt, NULL },
+    { SASL_CB_GETOPT, SASL_CB_PROC(&good_getopt), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 
@@ -272,7 +272,7 @@ main(int argc, char *argv[])
   int result;
   sasl_conn_t *conn;
   char *user_domain = NULL;
-  char *appname = "saslpasswd";
+  const char *appname = "saslpasswd";
   const char *sasl_implementation;
   int libsasl_version;
   int libsasl_major;

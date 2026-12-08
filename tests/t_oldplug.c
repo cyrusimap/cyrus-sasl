@@ -203,7 +203,7 @@ static int t_getpath(void *context __attribute__((unused)),
 }
 
 static const sasl_callback_t callbacks[] = {
-    { SASL_CB_GETPATH, (sasl_callback_ft) &t_getpath, NULL },
+    { SASL_CB_GETPATH, SASL_CB_PROC(&t_getpath), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 

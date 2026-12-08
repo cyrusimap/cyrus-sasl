@@ -68,7 +68,7 @@ __declspec(dllimport) int optind;
 /* Cheating to make the utils work out right */
 LIBSASL_VAR const sasl_utils_t *sasl_global_utils;
 
-char *sasldb_path = SASL_DB_PATH;
+const char *sasldb_path = SASL_DB_PATH;
 const char *progname = NULL;
 
 int good_getopt(void *context __attribute__((unused)), 
@@ -88,7 +88,7 @@ int good_getopt(void *context __attribute__((unused)),
 }
 
 static struct sasl_callback goodsasl_cb[] = {
-    { SASL_CB_GETOPT, (sasl_callback_ft)&good_getopt, NULL },
+    { SASL_CB_GETOPT, SASL_CB_PROC(&good_getopt), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 

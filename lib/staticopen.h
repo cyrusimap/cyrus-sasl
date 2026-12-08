@@ -49,7 +49,7 @@ typedef enum {
 
 typedef struct {
 	_sasl_plug_type type;
-	char *name;
+	const char *name;
 	sasl_client_plug_init_t *plug;
 } _sasl_plug_rec;
 

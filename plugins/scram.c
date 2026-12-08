@@ -412,7 +412,7 @@ GenerateScramSecrets (const sasl_utils_t * utils,
 		      unsigned int iteration_count,
 		      char * StoredKey,
 		      char * ServerKey,
-		      char ** error_text)
+		      const char ** error_text)
 {
     char SaltedPassword[SASL_MAX_HASH_SIZE];
     char ClientKey[SASL_MAX_HASH_SIZE];
@@ -931,7 +931,7 @@ scram_server_mech_step1(server_context_t *text,
     }
 
     if (auxprop_values[0].name && auxprop_values[0].values) {
-	char * error_text = NULL;
+	const char * error_text = NULL;
 	char * s_iteration_count = NULL;
 
 	result = scram_server_user_salt(sparams->utils, &text->md,
@@ -1856,7 +1856,7 @@ static int scram_setpass(void *glob_context,
 
     if (generate_secret) {
 	unsigned hash_size = crypto.hash_size;
-	char * error_text = NULL;
+	const char * error_text = NULL;
 	char salt[SALT_SIZE + 1];
 	char base64_salt[BASE64_LEN(SALT_SIZE) + 1];
 	/* size_t salt_len = SALT_SIZE; */
@@ -2056,7 +2056,7 @@ static sasl_server_plug_t scram_server_plugins[] =
 	SASL_FEAT_ALLOWS_PROXY
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING,	/* features */
-	"SHA512",			/* glob_context */
+	(void *) "SHA512",		/* glob_context */
 	&scram_server_mech_new,		/* mech_new */
 	&scram_server_mech_step,	/* mech_step */
 	&scram_server_mech_dispose,	/* mech_dispose */
@@ -2078,7 +2078,7 @@ static sasl_server_plug_t scram_server_plugins[] =
 	SASL_FEAT_ALLOWS_PROXY
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING,	/* features */
-	"SHA384",			/* glob_context */
+	(void *) "SHA384",		/* glob_context */
 	&scram_server_mech_new,		/* mech_new */
 	&scram_server_mech_step,	/* mech_step */
 	&scram_server_mech_dispose,	/* mech_dispose */
@@ -2100,7 +2100,7 @@ static sasl_server_plug_t scram_server_plugins[] =
 	SASL_FEAT_ALLOWS_PROXY
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING,	/* features */
-	"SHA256",			/* glob_context */
+	(void *) "SHA256",		/* glob_context */
 	&scram_server_mech_new,		/* mech_new */
 	&scram_server_mech_step,	/* mech_step */
 	&scram_server_mech_dispose,	/* mech_dispose */
@@ -2123,7 +2123,7 @@ static sasl_server_plug_t scram_server_plugins[] =
 	SASL_FEAT_ALLOWS_PROXY
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING,	/* features */
-	"SHA1",				/* glob_context */
+	(void *) "SHA1",		/* glob_context */
 	&scram_server_mech_new,		/* mech_new */
 	&scram_server_mech_step,	/* mech_step */
 	&scram_server_mech_dispose,	/* mech_dispose */
@@ -2954,7 +2954,7 @@ scram_client_mech_step3(client_context_t *text,
 			unsigned *clientoutlen __attribute__((unused)),
 			sasl_out_params_t *oparams)
 {
-    char * p;
+    const char * p;
     int result;
     size_t server_proof_len;
     unsigned exact_server_proof_len;
@@ -3179,7 +3179,7 @@ static sasl_client_plug_t scram_client_plugins[] =
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING, 	/* features */
 	NULL,				/* required_prompts */
-	"SHA512",			/* glob_context */
+	(void *) "SHA512",		/* glob_context */
 	&scram_client_mech_new,		/* mech_new */
 	&scram_client_mech_step,	/* mech_step */
 	&scram_client_mech_dispose,	/* mech_dispose */
@@ -3200,7 +3200,7 @@ static sasl_client_plug_t scram_client_plugins[] =
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING, 	/* features */
 	NULL,				/* required_prompts */
-	"SHA384",			/* glob_context */
+	(void *) "SHA384",		/* glob_context */
 	&scram_client_mech_new,		/* mech_new */
 	&scram_client_mech_step,	/* mech_step */
 	&scram_client_mech_dispose,	/* mech_dispose */
@@ -3221,7 +3221,7 @@ static sasl_client_plug_t scram_client_plugins[] =
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING, 	/* features */
 	NULL,				/* required_prompts */
-	"SHA256",			/* glob_context */
+	(void *) "SHA256",		/* glob_context */
 	&scram_client_mech_new,		/* mech_new */
 	&scram_client_mech_step,	/* mech_step */
 	&scram_client_mech_dispose,	/* mech_dispose */
@@ -3243,7 +3243,7 @@ static sasl_client_plug_t scram_client_plugins[] =
         | SASL_FEAT_SUPPORTS_HTTP
 	| SASL_FEAT_CHANNEL_BINDING, 	/* features */
 	NULL,				/* required_prompts */
-	"SHA1",				/* glob_context */
+	(void *) "SHA1",		/* glob_context */
 	&scram_client_mech_new,		/* mech_new */
 	&scram_client_mech_step,	/* mech_step */
 	&scram_client_mech_dispose,	/* mech_dispose */

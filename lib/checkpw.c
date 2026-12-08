@@ -140,7 +140,7 @@ static int _sasl_make_plain_secret(const sasl_utils_t *utils,
     if (*secret == NULL) return SASL_NOMEM;
     input[0].iov_base = (char *)salt;
     input[0].iov_len = 16;
-    input[1].iov_base = "sasldb";
+    input[1].iov_base = (char *)"sasldb";
     input[1].iov_len = 6;
     input[2].iov_base = (char *)passwd;
     input[2].iov_len = (long)passlen;
@@ -739,7 +739,7 @@ static int saslauthd_verify_password(sasl_conn_t *conn,
 	    goto fail;
 
 	userid = freeme;
-	rtmp = strrchr(userid,'@');
+	rtmp = strrchr(freeme,'@');
 	*rtmp = '\0';
 	user_realm = rtmp + 1;
     }
@@ -856,8 +856,8 @@ static int saslauthd_verify_password(sasl_conn_t *conn,
 
     memset((char *)&srvaddr, 0, sizeof(srvaddr));
     srvaddr.sun_family = AF_UNIX;
-    strncpy(srvaddr.sun_path, pwpath, sizeof(srvaddr.sun_path) - 1);
-    srvaddr.sun_path[strlen(pwpath)] = '\0';
+    /* pwpath is no bigger than sun_path and NUL-terminated; srvaddr is zeroed */
+    memcpy(srvaddr.sun_path, pwpath, strlen(pwpath));
 
     {
 	int r = connect(s, (struct sockaddr *) &srvaddr, sizeof(srvaddr));

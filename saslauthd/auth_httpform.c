@@ -350,7 +350,7 @@ CLEANUP:
  * END SYNOPSIS */
 static char *build_sasl_response(
   /* PARAMETERS */
-  const char *http_response
+  char *http_response                  /* I/O: modified in place */
   /* END PARAMETERS */
   )
 {
@@ -427,7 +427,7 @@ auth_httpform_init (
 {
     /* VARIABLES */
     int rc;
-    char *configname = NULL;
+    const char *configname = NULL;
     struct addrinfo hints;
     /* END VARIABLES */
 

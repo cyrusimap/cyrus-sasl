@@ -109,7 +109,7 @@ static int getrealm(void *context __attribute__((unused)),
     }
     printf("): ");
 
-    fgets(buf, sizeof buf, stdin);
+    if (!fgets(buf, sizeof buf, stdin)) return SASL_FAIL;
     chop(buf);
     *result = buf;
   
@@ -142,7 +142,7 @@ static int simple(void *context __attribute__((unused)),
 	return SASL_BADPARAM;
     }
 
-    fgets(b, 1024, stdin);
+    if (!fgets(b, 1024, stdin)) return SASL_FAIL;
     chop(b);
     *result = b;
     if (len) *len = strlen(b);
@@ -197,13 +197,13 @@ getsecret(sasl_conn_t *conn,
 /* callbacks we support */
 static sasl_callback_t callbacks[] = {
   {
-    SASL_CB_GETREALM, (sasl_callback_ft)&getrealm, NULL
+    SASL_CB_GETREALM, SASL_CB_PROC(&getrealm), NULL
   }, {
-    SASL_CB_USER, (sasl_callback_ft)&simple, NULL
+    SASL_CB_USER, SASL_CB_PROC(&simple), NULL
   }, {
-    SASL_CB_AUTHNAME, (sasl_callback_ft)&simple, NULL
+    SASL_CB_AUTHNAME, SASL_CB_PROC(&simple), NULL
   }, {
-    SASL_CB_PASS, (sasl_callback_ft)&getsecret, NULL
+    SASL_CB_PASS, SASL_CB_PROC(&getsecret), NULL
   }, {
     SASL_CB_LIST_END, NULL, NULL
   }
@@ -341,11 +341,11 @@ void usage(void)
 int main(int argc, char *argv[])
 {
     int c;
-    char *host = "localhost";
-    char *port = "12345";
+    const char *host = "localhost";
+    const char *port = "12345";
     char localaddr[NI_MAXHOST + NI_MAXSERV],
 	remoteaddr[NI_MAXHOST + NI_MAXSERV];
-    char *service = "rcmd";
+    const char *service = "rcmd";
     char hbuf[NI_MAXHOST], pbuf[NI_MAXSERV];
     int r;
     sasl_conn_t *conn;

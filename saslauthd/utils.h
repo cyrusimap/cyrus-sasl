@@ -80,7 +80,8 @@
 
 
 /* utils.c */
-extern void	logger(int, const char *, const char *, ...);
+extern void	logger(int, const char *, const char *, ...)
+		__attribute__((format(printf, 3, 4)));
 extern ssize_t	tx_rec(int filefd, void *, size_t);
 extern ssize_t	rx_rec(int , void *, size_t);
 extern int	retry_writev(int, struct iovec *, int);

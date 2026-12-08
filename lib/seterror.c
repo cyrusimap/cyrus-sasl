@@ -221,7 +221,15 @@ void sasl_seterror(sasl_conn_t *conn,
 	    frmt[frmtpos]=0;
 	    ival = va_arg(ap, int); /* get the next arg */
 
+	    /* frmt is a single conversion spec copied from fmt */
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
 	    snprintf(tempbuf,20,frmt,ival); /* have snprintf do the work */
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 	    /* now add the string */
 	    result = _sasl_add_string(error_buf, error_buf_len,
 				      &outlen, tempbuf);

@@ -122,10 +122,10 @@ int _sasl_allocation_locked = 0;
 
 /* Default getpath/getconfpath callbacks. These can be edited by sasl_set_path(). */
 static sasl_callback_t default_getpath_cb = {
-    SASL_CB_GETPATH, (sasl_callback_ft)&_sasl_getpath, NULL
+    SASL_CB_GETPATH, SASL_CB_PROC(&_sasl_getpath), NULL
 };
 static sasl_callback_t default_getconfpath_cb = {
-    SASL_CB_GETCONFPATH, (sasl_callback_ft)&_sasl_getconfpath, NULL
+    SASL_CB_GETCONFPATH, SASL_CB_PROC(&_sasl_getconfpath), NULL
 };
 
 static char * default_plugin_path = NULL;
@@ -322,7 +322,7 @@ int sasl_set_path (int path_type, char * path)
             }
 
             /* Update the default getpath_t callback */
-            default_getpath_cb.proc = (sasl_callback_ft)&_sasl_getpath_simple;
+            default_getpath_cb.proc = SASL_CB_PROC(&_sasl_getpath_simple);
             break;
 
         case SASL_PATH_TYPE_CONFIG:
@@ -336,7 +336,7 @@ int sasl_set_path (int path_type, char * path)
             }
 
             /* Update the default getpath_t callback */
-            default_getconfpath_cb.proc = (sasl_callback_ft)&_sasl_getconfpath_simple;
+            default_getconfpath_cb.proc = SASL_CB_PROC(&_sasl_getconfpath_simple);
             break;
 
         default:
@@ -1526,7 +1526,7 @@ static int _sasl_global_getopt(void *context,
 	   callback++) {
 	if (callback->id == SASL_CB_GETOPT) {
 	  if (!callback->proc) return SASL_FAIL;
-	  if (((sasl_getopt_t *)(callback->proc))(callback->context,
+	  if (SASL_CB_FUNC(sasl_getopt_t, callback->proc)(callback->context,
 						  plugin_name,
 						  option,
 						  result,
@@ -1567,7 +1567,7 @@ _sasl_conn_getopt(void *context,
 	 callback->id != SASL_CB_LIST_END;
 	 callback++)
       if (callback->id == SASL_CB_GETOPT
-	  && (((sasl_getopt_t *)(callback->proc))(callback->context,
+	  && (SASL_CB_FUNC(sasl_getopt_t, callback->proc)(callback->context,
 						  plugin_name,
 						  option,
 						  result,
@@ -1896,10 +1896,10 @@ int _sasl_getcallback(sasl_conn_t * conn,
       INTERROR(conn, SASL_FAIL);
   case SASL_CB_GETOPT:
       if (conn) {
-	  *pproc = (sasl_callback_ft)&_sasl_conn_getopt;
+	  *pproc = SASL_CB_PROC(&_sasl_conn_getopt);
 	  *pcontext = conn;
       } else {
-	  *pproc = (sasl_callback_ft)&_sasl_global_getopt;
+	  *pproc = SASL_CB_PROC(&_sasl_global_getopt);
 	  *pcontext = NULL;
       }
       return SASL_OK;
@@ -1944,7 +1944,7 @@ int _sasl_getcallback(sasl_conn_t * conn,
   switch (callbackid) {
   case SASL_CB_LOG:
 #ifdef HAVE_SYSLOG
-    *pproc = (sasl_callback_ft)&_sasl_syslog;
+    *pproc = SASL_CB_PROC(&_sasl_syslog);
     *pcontext = conn;
     return SASL_OK;
 #else
@@ -1962,19 +1962,19 @@ int _sasl_getcallback(sasl_conn_t * conn,
     *pcontext = default_getconfpath_cb.context;
     return SASL_OK;
   case SASL_CB_AUTHNAME:
-    *pproc = (sasl_callback_ft)&_sasl_getsimple;
+    *pproc = SASL_CB_PROC(&_sasl_getsimple);
     *pcontext = conn;
     return SASL_OK;
   case SASL_CB_CRYPTO:
-    *pproc = (sasl_callback_ft)&_sasl_crypto_default;
+    *pproc = SASL_CB_PROC(&_sasl_crypto_default);
     *pcontext = NULL;
     return SASL_OK;
   case SASL_CB_VERIFYFILE:
-    *pproc = (sasl_callback_ft)&_sasl_verifyfile;
+    *pproc = SASL_CB_PROC(&_sasl_verifyfile);
     *pcontext = NULL;
     return SASL_OK;
   case SASL_CB_PROXY_POLICY:
-    *pproc = (sasl_callback_ft)&_sasl_proxy_policy;
+    *pproc = SASL_CB_PROC(&_sasl_proxy_policy);
     *pcontext = NULL;
     return SASL_OK;
   }
@@ -2112,7 +2112,15 @@ _sasl_log (sasl_conn_t *conn,
 	    frmt[frmtpos]=0;
 	    ival = va_arg(ap, int); /* get the next arg */
 
+	    /* frmt is a single conversion spec copied from fmt */
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
 	    snprintf(tempbuf,20,frmt,ival); /* have snprintf do the work */
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 	    /* now add the string */
 	    result = _sasl_add_string(&out, &alloclen, &outlen, tempbuf);
 	    if (result != SASL_OK)
@@ -2129,7 +2137,15 @@ _sasl_log (sasl_conn_t *conn,
 	    frmt[frmtpos]=0;
 	    uval = va_arg(ap, unsigned int); /* get the next arg */
 
+	    /* frmt is a single conversion spec copied from fmt */
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
 	    snprintf(tempbuf,20,frmt,uval); /* have snprintf do the work */
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 	    /* now add the string */
 	    result = _sasl_add_string(&out, &alloclen, &outlen, tempbuf);
 	    if (result != SASL_OK)
@@ -2341,7 +2357,7 @@ _sasl_find_verifyfile_callback(const sasl_callback_t *callbacks)
 {
   static const sasl_callback_t default_verifyfile_cb = {
     SASL_CB_VERIFYFILE,
-    (sasl_callback_ft)&_sasl_verifyfile,
+    SASL_CB_PROC(&_sasl_verifyfile),
     NULL
   };
 
@@ -2661,13 +2677,13 @@ int _sasl_is_equal_mech(const char *req_mech,
  */
 static int
 _sasl_get_default_path(void *context __attribute__((unused)),
-			    const char * reg_key_name,
+			    const char * reg_key_name __attribute__((unused)),
                             const char * reg_attr_name,
 			    char ** value,
                             const char * default_value)
 #ifndef WIN32
 {
-    char *path = NULL;
+    const char *path = NULL;
     int res = SASL_OK;
 
     if( ! reg_attr_name || ! value )

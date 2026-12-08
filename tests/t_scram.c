@@ -357,13 +357,13 @@ static void callbacks(sasl_callback_t *cb, backend_t *backend, int custom)
         cb[i].context = backend;
         cb[i].proc = NULL;
     }
-    cb[0].proc = (sasl_callback_ft)test_path;
-    cb[1].proc = (sasl_callback_ft)test_verify;
-    cb[2].proc = (sasl_callback_ft)test_option;
-    cb[3].proc = cb[4].proc = (sasl_callback_ft)test_simple;
-    cb[5].proc = (sasl_callback_ft)test_password;
-    cb[6].proc = (sasl_callback_ft)test_confpath;
-    cb[7].proc = (sasl_callback_ft)test_select;
+    cb[0].proc = SASL_CB_PROC(test_path);
+    cb[1].proc = SASL_CB_PROC(test_verify);
+    cb[2].proc = SASL_CB_PROC(test_option);
+    cb[3].proc = cb[4].proc = SASL_CB_PROC(test_simple);
+    cb[5].proc = SASL_CB_PROC(test_password);
+    cb[6].proc = SASL_CB_PROC(test_confpath);
+    cb[7].proc = SASL_CB_PROC(test_select);
     if (!custom)
         cb[7].id = SASL_CB_LIST_END;
 }
@@ -420,7 +420,7 @@ static int test_store(void *context, sasl_server_params_t *params,
 }
 
 static sasl_auxprop_plug_t test_auxprop = {
-    0, 0, NULL, NULL, test_lookup, "scram-test", test_store};
+    0, 0, NULL, NULL, test_lookup, (char *) "scram-test", test_store};
 
 static int test_auxprop_init(const sasl_utils_t *utils, int max_version,
                              int *version, sasl_auxprop_plug_t **plug,
@@ -855,7 +855,7 @@ static int plugin_crypto_lookup(sasl_conn_t *conn, unsigned long id,
                                 sasl_callback_ft *callback, void **context)
 {
     CHECK(id == SASL_CB_CRYPTO);
-    *callback = (sasl_callback_ft)test_select;
+    *callback = SASL_CB_PROC(test_select);
     *context = conn;
     return SASL_OK;
 }

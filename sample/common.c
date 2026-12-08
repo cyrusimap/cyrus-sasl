@@ -47,6 +47,8 @@
 
 #include <sasl.h>
 
+#include "common.h"
+
 /* send/recv library for IMAP4 style literals.
 
    really not important; just one way of doing length coded strings */
@@ -97,7 +99,7 @@ int recv_string(FILE *f, char *buf, int buflen)
 
     /* read string */
     if (buflen <= len) {
-	fread(buf, buflen - 1, 1, f);
+	if (buflen > 1 && fread(buf, buflen - 1, 1, f) != 1) return -1;
 	buf[buflen - 1] = '\0';
 	/* discard oversized string */
 	len -= buflen - 1;
@@ -105,7 +107,7 @@ int recv_string(FILE *f, char *buf, int buflen)
 
 	len = buflen - 1;
     } else {
-	fread(buf, len, 1, f);
+	if (len > 0 && fread(buf, len, 1, f) != 1) return -1;
 	buf[len] = '\0';
     }
 

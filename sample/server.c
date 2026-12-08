@@ -122,8 +122,6 @@ enumerateAttributes(OM_uint32 *minor,
                     int noisy);
 #endif
 
-typedef int (*my_cb_ft)(void);
-
 struct my_channel_binding
 {
     /* storage for 'tls-unique' or 'tls-exporter' */
@@ -375,8 +373,8 @@ int mysasl_negotiate(FILE *in, FILE *out, sasl_conn_t *conn)
 int main(int argc, char *argv[])
 {
     int c;
-    char *port = "12345";
-    char *service = "rcmd";
+    const char *port = "12345";
+    const char *service = "rcmd";
     char *hostname = NULL;
     int *l, maxfd=0;
     int r, i;
@@ -385,7 +383,7 @@ int main(int argc, char *argv[])
     struct my_channel_binding cb;
 
     const struct sasl_callback mysasl_cb[] = {
-	{ SASL_CB_SERVER_CHANNEL_BINDING, (my_cb_ft)&my_select_binding, &cb},
+	{ SASL_CB_SERVER_CHANNEL_BINDING, SASL_CB_PROC(&my_select_binding), &cb},
 	{ SASL_CB_LIST_END, NULL, NULL}
     };
 
@@ -569,7 +567,7 @@ int main(int argc, char *argv[])
 }
 
 #ifdef HAVE_GSS_GET_NAME_ATTRIBUTE
-static void displayStatus_1(char *m, OM_uint32 code, int type)
+static void displayStatus_1(const char *m, OM_uint32 code, int type)
 {
     OM_uint32 maj_stat, min_stat;
     gss_buffer_desc msg;
@@ -588,7 +586,7 @@ static void displayStatus_1(char *m, OM_uint32 code, int type)
     }
 }
 
-static void displayStatus(char *msg, OM_uint32 maj_stat, OM_uint32 min_stat)
+static void displayStatus(const char *msg, OM_uint32 maj_stat, OM_uint32 min_stat)
 {
     displayStatus_1(msg, maj_stat, GSS_C_GSS_CODE);
     displayStatus_1(msg, min_stat, GSS_C_MECH_CODE);

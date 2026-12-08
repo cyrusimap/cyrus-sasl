@@ -150,7 +150,7 @@ static int getpath(void *context, const char **path)
 }
 
 static const sasl_callback_t callbacks[] = {
-    { SASL_CB_GETPATH, (sasl_callback_ft)&getpath, NULL },
+    { SASL_CB_GETPATH, SASL_CB_PROC(&getpath), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 

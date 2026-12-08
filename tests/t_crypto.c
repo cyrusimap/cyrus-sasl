@@ -85,7 +85,7 @@ static int mock_lookup(sasl_conn_t *conn, unsigned long id,
     mock_t *mock = (mock_t *)conn;
     if (id != SASL_CB_CRYPTO)
         return SASL_FAIL;
-    *callback = (sasl_callback_ft)mock_select;
+    *callback = SASL_CB_PROC(mock_select);
     *context = mock;
     return mock->lookup_result;
 }
@@ -270,9 +270,9 @@ int main(void)
         CHECK(ac.operations->pbkdf2(ac.context, NULL, 0, NULL, 0, 1, output,
                                     33) == SASL_BADPARAM);
         CHECK(all_bytes(output, sizeof(output), 0x55));
-        input[0].iov_base = "a";
+        input[0].iov_base = (char *) "a";
         input[0].iov_len = 1;
-        input[1].iov_base = "bc";
+        input[1].iov_base = (char *) "bc";
         input[1].iov_len = 2;
         CHECK(_sasl_crypto_hash(&ac, input, 2, output) == SASL_OK);
         CHECK(!memcmp(output, hash, sizeof(hash)));

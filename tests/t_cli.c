@@ -129,24 +129,24 @@ int main(int argc, char *argv[])
     }
 
     callbacks[ncb].id = SASL_CB_GETPATH;
-    callbacks[ncb].proc = (sasl_callback_ft) &t_getpath;
+    callbacks[ncb].proc = SASL_CB_PROC(&t_getpath);
     callbacks[ncb++].context = NULL;
     callbacks[ncb].id = SASL_CB_GETOPT;
-    callbacks[ncb].proc = (sasl_callback_ft) &t_getopt;
+    callbacks[ncb].proc = SASL_CB_PROC(&t_getopt);
     callbacks[ncb++].context = NULL;
     if (authname) {
         callbacks[ncb].id = SASL_CB_AUTHNAME;
-        callbacks[ncb].proc = (sasl_callback_ft) &get_simple;
+        callbacks[ncb].proc = SASL_CB_PROC(&get_simple);
         callbacks[ncb++].context = NULL;
     }
     if (authzid) {
         callbacks[ncb].id = SASL_CB_USER;
-        callbacks[ncb].proc = (sasl_callback_ft) &get_simple;
+        callbacks[ncb].proc = SASL_CB_PROC(&get_simple);
         callbacks[ncb++].context = NULL;
     }
     if (password) {
         callbacks[ncb].id = SASL_CB_PASS;
-        callbacks[ncb].proc = (sasl_callback_ft) &get_secret;
+        callbacks[ncb].proc = SASL_CB_PROC(&get_secret);
         callbacks[ncb++].context = NULL;
     }
     callbacks[ncb].id = SASL_CB_LIST_END;

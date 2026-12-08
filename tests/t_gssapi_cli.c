@@ -130,7 +130,7 @@ int main(int argc, char *argv[])
 
     /* initialize the sasl library */
     callbacks[0].id = SASL_CB_GETPATH;
-    callbacks[0].proc = (sasl_callback_ft)&getpath;
+    callbacks[0].proc = SASL_CB_PROC(&getpath);
     callbacks[0].context = NULL;
     callbacks[1].id = SASL_CB_LIST_END;
     callbacks[1].proc = NULL;
@@ -146,10 +146,10 @@ int main(int argc, char *argv[])
         sasl_mech = "PLAIN";
 
         callbacks[1].id = SASL_CB_AUTHNAME;
-        callbacks[1].proc = (sasl_callback_ft)&get_user;
+        callbacks[1].proc = SASL_CB_PROC(&get_user);
 
         callbacks[2].id = SASL_CB_PASS;
-        callbacks[2].proc = (sasl_callback_ft)&get_pass;
+        callbacks[2].proc = SASL_CB_PROC(&get_pass);
     }
 
     r = sasl_client_init(callbacks);

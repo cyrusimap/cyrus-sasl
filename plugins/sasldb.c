@@ -288,7 +288,7 @@ static sasl_auxprop_plug_t sasldb_auxprop_plugin = {
     NULL,        		/* glob_context */
     sasldb_auxprop_free,        /* auxprop_free */
     sasldb_auxprop_lookup,	/* auxprop_lookup */
-    "sasldb",			/* name */
+    (char *) "sasldb",		/* name */
     sasldb_auxprop_store	/* auxprop_store */
 };
 

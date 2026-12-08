@@ -246,7 +246,7 @@ int main(int argc, char **argv) {
 	}
 
 	if (run_path == NULL)
-    		run_path = PATH_SASLAUTHD_RUNDIR;
+		set_run_path(PATH_SASLAUTHD_RUNDIR);
 
     	if (auth_mech_name == NULL) {
 		logger(L_ERR, L_FUNC, "no authentication mechanism specified");

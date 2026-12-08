@@ -204,6 +204,7 @@ auth_rimap_init (
     struct addrinfo hints;
     int err;
     char *c;				/* scratch pointer               */
+    const char *r_service;		/* remote service name or port   */
     /* END VARIABLES */
 
     if (mech_option == NULL) {
@@ -223,13 +224,13 @@ auth_rimap_init (
      *		hostname/port
      */
 
-    c = strchr(r_host, '/');		/* look for optional service  */
+    c = strchr(mech_option, '/');	/* look for optional service  */
     
     if (c != NULL) {
 	*c++ = '\0';			/* tie off hostname and point */
-					/* to service string          */
+	r_service = c;			/* to service string          */
     } else {
-	c = DEFAULT_REMOTE_SERVICE;
+	r_service = DEFAULT_REMOTE_SERVICE;
     }
 
     if (ai)
@@ -238,9 +239,9 @@ auth_rimap_init (
     hints.ai_family = PF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_CANONNAME;
-    if ((err = getaddrinfo(r_host, c, &hints, &ai)) != 0) {
+    if ((err = getaddrinfo(r_host, r_service, &hints, &ai)) != 0) {
 	syslog(LOG_ERR, "auth_rimap_init: getaddrinfo %s/%s: %s",
-	       r_host, c, gai_strerror(err));
+	       r_host, r_service, gai_strerror(err));
 	return -1;
      }
     /* Make sure we have AF_INET or AF_INET6 addresses. */
@@ -577,15 +578,15 @@ auth_rimap (
 	return strdup(RESP_IERROR);
     }
 
-    iov[0].iov_base = LOGIN_CMD;
+    iov[0].iov_base = (char *) LOGIN_CMD;
     iov[0].iov_len  = sizeof(LOGIN_CMD) - 1;
     iov[1].iov_base = qlogin;
     iov[1].iov_len  = strlen(qlogin);
-    iov[2].iov_base = " ";
+    iov[2].iov_base = (char *) " ";
     iov[2].iov_len  = sizeof(" ") - 1;
     iov[3].iov_base = qpass;
     iov[3].iov_len  = strlen(qpass);
-    iov[4].iov_base = "\r\n";
+    iov[4].iov_base = (char *) "\r\n";
     iov[4].iov_len  = sizeof("\r\n") - 1;
 
     if (flags & VERBOSE) {
@@ -624,9 +625,9 @@ auth_rimap (
 
     /* build the LOGOUT command */
 
-    iov[0].iov_base = LOGOUT_CMD;
+    iov[0].iov_base = (char *) LOGOUT_CMD;
     iov[0].iov_len  = sizeof(LOGOUT_CMD) - 1;
-    iov[1].iov_base = "\r\n";
+    iov[1].iov_base = (char *) "\r\n";
     iov[1].iov_len  = sizeof("\r\n") - 1;
 
     if (flags & VERBOSE) {

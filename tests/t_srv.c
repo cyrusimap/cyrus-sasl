@@ -136,7 +136,7 @@ static int memdb_lookup(void *glob_context __attribute__((unused)),
 }
 
 static sasl_auxprop_plug_t memdb_plugin = {
-    0, 0, NULL, NULL, memdb_lookup, "memdb", NULL
+    0, 0, NULL, NULL, memdb_lookup, (char *) "memdb", NULL
 };
 
 static int memdb_init(const sasl_utils_t *utils __attribute__((unused)),
@@ -244,17 +244,17 @@ int main(int argc, char *argv[])
     t_add_opt("pwcheck_method=auxprop");
 
     callbacks[ncb].id = SASL_CB_GETPATH;
-    callbacks[ncb].proc = (sasl_callback_ft) &t_getpath;
+    callbacks[ncb].proc = SASL_CB_PROC(&t_getpath);
     callbacks[ncb++].context = NULL;
     callbacks[ncb].id = SASL_CB_GETOPT;
-    callbacks[ncb].proc = (sasl_callback_ft) &t_getopt;
+    callbacks[ncb].proc = SASL_CB_PROC(&t_getopt);
     callbacks[ncb++].context = NULL;
     callbacks[ncb].id = SASL_CB_LOG;
-    callbacks[ncb].proc = (sasl_callback_ft) &t_log;
+    callbacks[ncb].proc = SASL_CB_PROC(&t_log);
     callbacks[ncb++].context = NULL;
     if (nproxies) {
         callbacks[ncb].id = SASL_CB_PROXY_POLICY;
-        callbacks[ncb].proc = (sasl_callback_ft) &proxy_policy;
+        callbacks[ncb].proc = SASL_CB_PROC(&proxy_policy);
         callbacks[ncb++].context = NULL;
     }
     callbacks[ncb].id = SASL_CB_LIST_END;

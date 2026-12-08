@@ -95,7 +95,7 @@ static int ldapdb_connect(ldapctx *ctx, sasl_server_params_t *sparams,
     } 
     strcpy(authzid, "u:");
     strcpy(authzid+2, user);
-    cp->c.ldctl_oid = LDAP_CONTROL_PROXY_AUTHZ;
+    cp->c.ldctl_oid = (char *) LDAP_CONTROL_PROXY_AUTHZ;
     cp->c.ldctl_value.bv_val = authzid;
     cp->c.ldctl_value.bv_len = ulen + 2;
     cp->c.ldctl_iscritical = 1;

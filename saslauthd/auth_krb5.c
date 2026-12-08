@@ -36,7 +36,7 @@
 # include <krb5.h>
 static cfile config = 0;
 static char *keytabname = NULL; /* "system default" */
-static char *verify_principal = "host"; /* a principal in the default keytab */
+static const char *verify_principal = "host"; /* a principal in the default keytab */
 static char *servername = NULL; /* server name to use in principal */
 #endif /* AUTH_KRB5 */
 
@@ -60,7 +60,7 @@ auth_krb5_init (
   )
 {
 #ifdef AUTH_KRB5
-    char *configname = 0;
+    const char *configname = 0;
 
     if (mech_option)
 	configname = mech_option;
@@ -78,7 +78,7 @@ auth_krb5_init (
 
     if (config) {
 	keytabname = (char *) cfile_getstring(config, "krb5_keytab", keytabname);
-	verify_principal = (char *) cfile_getstring(config, "krb5_verify_principal", verify_principal);
+	verify_principal = cfile_getstring(config, "krb5_verify_principal", verify_principal);
 	servername = (char *) cfile_getstring(config, "krb5_servername", servername);
     }
 
@@ -120,7 +120,7 @@ form_principal_name (
     }
 
     if (forced_instance) {
-	char *user_specified;
+	const char *user_specified;
 
 	if ((user_specified = strchr(user, '/'))) {
 	    if (strcmp(user_specified + 1, forced_instance)) {
@@ -174,7 +174,7 @@ auth_krb5 (
   const char *password,                 /* I: plaintext password */
   const char *service,                  /* I: service authenticating to */
   const char *realm,                    /* I: user's realm */
-  const char *remote                    /* I: remote host address */
+  const char *remote __attribute__((unused)) /* I: remote host address */
   /* END PARAMETERS */
   )
 {
@@ -243,7 +243,8 @@ auth_krb5 (
                                               opt);
 #endif /* KRB5_HEIMDAL */
 
-    rc = krb5_get_init_creds_password(context, &cred, auth_user, password, NULL,
+    /* (char *): Apple's krb5.h, from older MIT, doesn't declare it const */
+    rc = krb5_get_init_creds_password(context, &cred, auth_user, (char *) password, NULL,
                                  NULL, 0, NULL, opt);
     krb5_get_init_creds_opt_free(context, opt);
     if (rc) {

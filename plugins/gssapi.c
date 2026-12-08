@@ -784,6 +784,8 @@ static int gssapi_get_ssf(context_t *text, sasl_ssf_t *mech_ssf)
     }
 
 fallback:
+#else
+    (void) text;
 #endif
     *mech_ssf = K5_MIN_SSF;
     return SASL_OK;
@@ -1309,7 +1311,7 @@ gssapi_server_mech_authneg(context_t *text,
 
     if ((params->props.security_flags & SASL_SEC_NONSTD_CBIND) && params->cbinding != NULL) {
         cb.application_data.length = params->cbinding->len;
-        cb.application_data.value = params->cbinding->data;
+        cb.application_data.value = (void *) params->cbinding->data;
         bindings = &cb;
     }
 
@@ -2329,7 +2331,7 @@ static int gssapi_client_mech_step(void *conn_context,
 
 	if ((params->props.security_flags & SASL_SEC_NONSTD_CBIND) && params->cbinding != NULL) {
             cb.application_data.length = params->cbinding->len;
-            cb.application_data.value = params->cbinding->data;
+            cb.application_data.value = (void *) params->cbinding->data;
             bindings = &cb;
         }
 

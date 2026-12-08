@@ -442,7 +442,7 @@ static sasl_canonuser_plug_t canonuser_internal_plugin = {
         0, /* features */
 	0, /* spare */
 	NULL, /* glob_context */
-	"INTERNAL", /* name */
+	(char *) "INTERNAL", /* name */
 	NULL, /* canon_user_free */
 	_cu_internal_server,
 	_cu_internal_client,

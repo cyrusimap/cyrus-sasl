@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Builds treat warnings as errors (--enable-werror).  configure already adds
+# -Wall -W for GCC and Clang; these flags are on top of that.
+env:
+  WARNING_CFLAGS: -g -O2 -Wextra -Wwrite-strings -Wformat=2
+
 jobs:
   check:
     name: make check (${{ matrix.name }})
@@ -57,7 +62,8 @@ jobs:
       - name: Configure
         run: |
           NOCONFIGURE=1 ./autogen.sh
-          ./configure ${{ matrix.configure }}
+          ./configure --enable-werror CFLAGS="$WARNING_CFLAGS" \
+            ${{ matrix.configure }}
 
       - name: Build
         run: make -j"$(nproc)"
@@ -131,7 +137,7 @@ jobs:
         run: |
           NOCONFIGURE=1 ./autogen.sh
           ./configure --disable-shared --enable-static --with-dblib=lmdb \
-            --prefix="$PWD/inst"
+            --enable-werror CFLAGS="$WARNING_CFLAGS" --prefix="$PWD/inst"
 
       - name: Build and install
         run: |
@@ -168,6 +174,8 @@ jobs:
 
   # FreeBSD, in a VM: Clang with FreeBSD's libc, and BSD make rather
   # than GNU make.  OpenSSL and Kerberos (MIT, since 15.0) are from base.
+  # sasldb uses GDBM here (Linux uses LMDB, macOS NDBM), so every backend
+  # is built with -Werror somewhere and GDBM also gets make check.
   freebsd:
     name: FreeBSD
     runs-on: ubuntu-24.04
@@ -183,7 +191,7 @@ jobs:
           usesh: true
           copyback: false
           prepare: |
-            pkg install -y autoconf automake libtool pkgconf lmdb icu python3
+            pkg install -y autoconf automake libtool pkgconf gdbm icu python3
           run: |
             set -e
             # The VM's files aren't copied back, so show the logs here.
@@ -194,8 +202,13 @@ jobs:
             }
             trap 'show_logs' EXIT
             NOCONFIGURE=1 ./autogen.sh
-            ./configure --with-dblib=lmdb --with-icu \
+            # The VM doesn't get the workflow's env: WARNING_CFLAGS, spelled out.
+            ./configure --with-dblib=gdbm --with-icu --enable-werror \
+              CFLAGS="-g -O2 -Wextra -Wwrite-strings -Wformat=2" \
               CPPFLAGS=-I/usr/local/include LDFLAGS=-L/usr/local/lib
+            # configure falls back to no sasldb if it can't find the backend.
+            grep -q '^#define SASL_GDBM' config.h ||
+              { echo "configure did not select GDBM"; exit 1; }
             make -j"$(sysctl -n hw.ncpu)"
             make check
             trap - EXIT

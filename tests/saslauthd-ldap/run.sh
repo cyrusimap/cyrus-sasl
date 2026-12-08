@@ -12,6 +12,8 @@
 #   - with slapd stopped, no password works.
 #
 # Needs slapd, ldap-utils and the OpenLDAP headers (Debian/Ubuntu paths).
+# Extra configure arguments can be given in $CONFIGURE_FLAGS (CI passes
+# --enable-werror), and configure takes CFLAGS from the environment.
 # Exits nonzero if any check fails.
 set -euo pipefail
 
@@ -36,7 +38,7 @@ cd "$top"
 if [ ! -x saslauthd/saslauthd ]; then
     [ -x configure ] || NOCONFIGURE=1 ./autogen.sh
     ./configure --with-ldap --with-saslauthd="$work/run" --without-icu \
-        --with-dblib=none >"$work/configure.log" 2>&1 ||
+        --with-dblib=none ${CONFIGURE_FLAGS:-} >"$work/configure.log" 2>&1 ||
         { tail -40 "$work/configure.log"; exit 1; }
     make -j"$(nproc)" >"$work/make.log" 2>&1 ||
         { tail -40 "$work/make.log"; exit 1; }

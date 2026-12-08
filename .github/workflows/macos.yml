@@ -29,7 +29,16 @@ jobs:
       - name: Configure
         run: |
           NOCONFIGURE=1 ./autogen.sh
-          ./configure --with-openssl="$(brew --prefix openssl@3)"
+          ./configure --with-openssl="$(brew --prefix openssl@3)" \
+            --with-dblib=ndbm \
+            --enable-werror CFLAGS="-g -O2 -Wextra -Wwrite-strings -Wformat=2 -Wno-error=deprecated-declarations"
+          # Apple deprecates its whole Kerberos GSS-API ("use GSS.framework"),
+          # so leave those as warnings.
+          # sasldb uses NDBM (dbm_open from libc) here: Linux covers LMDB and
+          # FreeBSD GDBM.  configure falls back to no sasldb if it can't find
+          # the backend, so make sure it didn't.
+          grep -q '^#define SASL_NDBM' config.h ||
+            { echo "configure did not select NDBM"; exit 1; }
 
       - name: Build
         run: make -j"$(sysctl -n hw.ncpu)"

@@ -36,4 +36,7 @@ jobs:
             make gcc libssl-dev libldap-dev slapd ldap-utils
 
       - name: Test
+        env:
+          CONFIGURE_FLAGS: --enable-werror
+          CFLAGS: -g -O2 -Wextra -Wwrite-strings -Wformat=2
         run: tests/saslauthd-ldap/run.sh

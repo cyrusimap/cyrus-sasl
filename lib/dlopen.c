@@ -225,6 +225,9 @@ int _sasl_locate_entry(void *library, const char *entryname,
 
     return SASL_OK;
 #else
+    (void) library;
+    (void) entryname;
+    (void) entry_point;
     return SASL_FAIL;
 #endif /* DO_DLOPEN */
 }
@@ -370,7 +373,7 @@ int _sasl_get_plugin(const char *file,
     void *library;
     lib_list_t *newhead;
     
-    r = ((sasl_verifyfile_t *)(verifyfile_cb->proc))
+    r = SASL_CB_FUNC(sasl_verifyfile_t, verifyfile_cb->proc)
 		    (verifyfile_cb->context, file, SASL_VRFY_PLUGIN);
     if (r != SASL_OK) return r;
 
@@ -397,6 +400,9 @@ int _sasl_get_plugin(const char *file,
     *libraryptr = library;
     return SASL_OK;
 #else
+    (void) file;
+    (void) verifyfile_cb;
+    (void) libraryptr;
     return SASL_FAIL;
 #endif /* DO_DLOPEN */
 }
@@ -406,8 +412,10 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 		       const sasl_callback_t *getpath_cb,
 		       const sasl_callback_t *verifyfile_cb)
 {
-    int result;
     const add_plugin_list_t *cur_ep;
+#if defined(DO_DLOPEN) && (defined(PIC) || (!defined(PIC) && defined(TRY_DLOPEN_WHEN_STATIC)))
+    int result;
+#endif
 #ifdef DO_DLOPEN
     char str[PATH_MAX], tmp[PATH_MAX+2], prefix[PATH_MAX+2];
 				/* 1 for '/' 1 for trailing '\0' */
@@ -457,7 +465,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 	}
 	for (p=_sasl_static_plugins; p->type; p++) {
 	    if(type == p->type)
-	    	result = add_plugin(p->name, p->plug);
+		(void) add_plugin(p->name, p->plug);
 	}
     }
 #endif /* !PIC */
@@ -470,7 +478,7 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
  */
 #if defined(DO_DLOPEN) && (defined(PIC) || (!defined(PIC) && defined(TRY_DLOPEN_WHEN_STATIC)))
     /* get the path to the plugins */
-    result = ((sasl_getpath_t *)(getpath_cb->proc))(getpath_cb->context,
+    result = SASL_CB_FUNC(sasl_getpath_t, getpath_cb->proc)(getpath_cb->context,
 						    &path);
     if (result != SASL_OK) return result;
     if (! path) return SASL_FAIL;

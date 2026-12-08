@@ -70,7 +70,7 @@ typedef struct lak_hash_rock {
 } LAK_HASH_ROCK;
 
 typedef struct lak_password_scheme {
-	char *hash;
+	const char *hash;
 	int (*check) (const char *cred, const char *passwd, void *rock);
 	void *rock;
 } LAK_PASSWORD_SCHEME;
@@ -598,8 +598,9 @@ static int lak_expand_tokens(
 {
 	char *buf; 
 	char *end, *ptr, *temp;
-	char *ebuf, *user;
-	char *domain;
+	char *ebuf;
+	const char *user;
+	const char *domain;
 	int rc;
 
 	/* to permit multiple occurences of username and/or realm in filter */
@@ -1677,7 +1678,7 @@ int lak_authenticate(
 	return LAK_FAIL;
 }
 
-char *lak_error(
+const char *lak_error(
     const int errno)
 {
 

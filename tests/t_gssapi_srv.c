@@ -151,10 +151,10 @@ int main(int argc, char *argv[])
 
     /* initialize the sasl library */
     callbacks[0].id = SASL_CB_GETPATH;
-    callbacks[0].proc = (sasl_callback_ft)&getpath;
+    callbacks[0].proc = SASL_CB_PROC(&getpath);
     callbacks[0].context = NULL;
     callbacks[1].id = SASL_CB_GETOPT;
-    callbacks[1].proc = (sasl_callback_ft)&test_getopt;
+    callbacks[1].proc = SASL_CB_PROC(&test_getopt);
     callbacks[1].context = NULL;
     callbacks[2].id = SASL_CB_LIST_END;
     callbacks[2].proc = NULL;

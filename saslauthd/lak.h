@@ -130,6 +130,6 @@ void lak_close(LAK *);
 int lak_authenticate(LAK *, const char *, const char *, const char *, const char *);
 int lak_retrieve(LAK *, const char *, const char *, const char *, const char **, LAK_RESULT **);
 void lak_result_free(LAK_RESULT *);
-char *lak_error(const int errno);
+const char *lak_error(const int errno);
 
 #endif  /* _LAK_H */

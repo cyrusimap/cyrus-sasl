@@ -57,7 +57,7 @@ auth_ldap(
   const char *password,			/* I: plaintext password */
   const char *service,
   const char *realm,
-  const char *remote                    /* I: remote host address */
+  const char *remote __attribute__((unused)) /* I: remote host address */
   /* END PARAMETERS */
   )
 {

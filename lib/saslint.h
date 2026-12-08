@@ -294,7 +294,7 @@ typedef int sasl_plaintext_verifier(sasl_conn_t *conn,
 				    const char *user_realm);
 
 struct sasl_verify_password_s {
-    char *name;
+    const char *name;
     sasl_plaintext_verifier *verify;
 };
 

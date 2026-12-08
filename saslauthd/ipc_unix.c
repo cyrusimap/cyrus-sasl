@@ -69,7 +69,7 @@
  * declarations/protos
  *****************************************/
 static void	do_request(int);
-static void	send_no(int, char *);
+static void	send_no(int, const char *);
 static int	rel_accept_lock();
 static int	get_accept_lock();
 
@@ -482,7 +482,7 @@ void do_request(int conn_fd) {
  * request data, we may want to attempt to send out a default 
  * "NO" response on the socket. The mesg is optional.
  **************************************************************/
-void send_no(int conn_fd, char *mesg) {
+void send_no(int conn_fd, const char *mesg) {
 	char		buff[1024];
 	unsigned short	count; 
 	unsigned short	ncount; 

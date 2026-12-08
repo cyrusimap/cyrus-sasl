@@ -732,7 +732,7 @@ int _plug_parseuser(const sasl_utils_t *utils,
 		    const char *serverFQDN, const char *input)
 {
     int ret;
-    char *r;
+    const char *r;
 
     if(!user || !serverFQDN) {
 	PARAMERROR( utils );
@@ -753,17 +753,15 @@ int _plug_parseuser(const sasl_utils_t *utils,
 	    ret = _plug_strdup(utils, input, user, NULL);
 	}
     } else {
-	r++;
-	ret = _plug_strdup(utils, r, realm, NULL);
-	*--r = '\0';
+	ret = _plug_strdup(utils, r + 1, realm, NULL);
 	*user = utils->malloc(r - input + 1);
 	if (*user) {
-	    strncpy(*user, input, r - input +1);
+	    memcpy(*user, input, r - input);
+	    (*user)[r - input] = '\0';
 	} else {
 	    MEMERROR( utils );
 	    ret = SASL_NOMEM;
 	}
-	*r = '@';
     }
 
     return ret;

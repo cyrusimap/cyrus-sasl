@@ -65,7 +65,8 @@ static int do_open(const sasl_utils_t *utils,
 			 sasl_conn_t *conn,
 			 int rdwr, MDB_txn **mtxn)
 {
-    char *path;
+    char *default_path = NULL;
+    const char *path = NULL;
     void *cntxt;
     MDB_env *env;
     MDB_txn *txn;
@@ -74,22 +75,21 @@ static int do_open(const sasl_utils_t *utils,
     int readers = 0;
     int ret;
     int flags;
-    int path_needs_freepath = 0;
 
     if (!db_env) {
 
-	ret = _sasldb_getpath(utils, &path);
+	ret = _sasldb_getpath(utils, &default_path);
 	if (ret) return ret;
-	path_needs_freepath = 1;
+	path = default_path;
 
 	if (utils->getcallback(conn, SASL_CB_GETOPT,
 			       (sasl_callback_ft *)&getopt, &cntxt) == SASL_OK) {
 	    const char *p;
 	    if (getopt(cntxt, NULL, "sasldb_path", &p, NULL) == SASL_OK
 		&& p != NULL && *p != 0) {
-        SASLDB_FREEPATH(utils, path);
+		SASLDB_FREEPATH(utils, default_path);
+		default_path = NULL;
 		path = p;
-		path_needs_freepath = 0;
 	    }
 	    if (getopt(cntxt, NULL, "sasldb_maxreaders", &p, NULL) == SASL_OK
 		&& p != NULL && *p != 0) {
@@ -156,10 +156,6 @@ static int do_open(const sasl_utils_t *utils,
 	}
     } else {
     	env = db_env;
-        if (path_needs_freepath)
-            SASLDB_FREEPATH(utils, path);
-        path = NULL;
-        path_needs_freepath = 0;
     }
 
     ret = mdb_txn_begin(env, NULL, rdwr ? 0 : MDB_RDONLY, &txn);
@@ -210,8 +206,8 @@ static int do_open(const sasl_utils_t *utils,
     ret = SASL_OK;
 
 cleanup:
-    if (path_needs_freepath)
-        SASLDB_FREEPATH(utils, path);
+    if (default_path)
+        SASLDB_FREEPATH(utils, default_path);
     return ret;
 }
 

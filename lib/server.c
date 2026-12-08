@@ -644,7 +644,7 @@ static int load_config(const sasl_callback_t *verifyfile_cb)
 
     /* getconfpath_cb->proc MUST be a sasl_getconfpath_t; if only C had a type
        system */
-    result = ((sasl_getconfpath_t *)(getconfpath_cb->proc))(getconfpath_cb->context,
+    result = SASL_CB_FUNC(sasl_getconfpath_t, getconfpath_cb->proc)(getconfpath_cb->context,
 							    (char **) &path_to_config);
     if (result != SASL_OK) goto done;
     if (path_to_config == NULL) path_to_config = "";
@@ -682,7 +682,7 @@ static int load_config(const sasl_callback_t *verifyfile_cb)
 	        HIER_DELIMITER, global_callbacks.appname);
 
         /* Ask the application if it's safe to use this file */
-        result = ((sasl_verifyfile_t *)(verifyfile_cb->proc))(verifyfile_cb->context,
+        result = SASL_CB_FUNC(sasl_verifyfile_t, verifyfile_cb->proc)(verifyfile_cb->context,
 					        config_filename, SASL_VRFY_CONF);
 
         /* returns SASL_CONTINUE if the config file doesn't exist */
@@ -744,7 +744,7 @@ static char *grab_field(char *line, char **eofield)
 }
 
 struct secflag_map_s {
-    char *name;
+    const char *name;
     int value;
 };
 
@@ -921,7 +921,7 @@ static int server_init(const sasl_callback_t *callbacks,
 	   we'll load on demand. */
 
 	/* Ask the application if it's safe to use this file */
-	ret = ((sasl_verifyfile_t *)(vf->proc))(vf->context,
+	ret = SASL_CB_FUNC(sasl_verifyfile_t, vf->proc)(vf->context,
 						pluginfile,
 						SASL_VRFY_CONF);
 	if (ret != SASL_OK) {
@@ -2200,7 +2200,8 @@ int sasl_checkapop(sasl_conn_t *conn,
 {
 #ifdef DO_SASL_CHECKAPOP
     sasl_server_conn_t *s_conn = (sasl_server_conn_t *) conn;
-    char *user, *user_end;
+    char *user;
+    const char *user_end;
     const char *password_request[] = { SASL_AUX_PASSWORD, NULL };
     size_t user_len;
     int result;

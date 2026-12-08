@@ -373,6 +373,14 @@ typedef struct sasl_callback {
     void *context;
 } sasl_callback_t;
 
+/* Convert a callback function to the generic type of sasl_callback_t.proc,
+ * and convert sasl_callback_t.proc back to a specific callback type
+ * (e.g. SASL_CB_FUNC(sasl_getopt_t, cb->proc)).  Going through void (*)(void)
+ * keeps compilers from warning about the cast (gcc -Wcast-function-type).
+ */
+#define SASL_CB_PROC(f)          ((int (*)(void)) (void (*)(void)) (f))
+#define SASL_CB_FUNC(type, proc) ((type *) (void (*)(void)) (proc))
+
 /* callback ids & functions:
  */
 #define SASL_CB_LIST_END   0  /* end of list */

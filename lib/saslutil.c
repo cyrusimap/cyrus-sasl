@@ -626,7 +626,7 @@ int get_fqhostname(
 
     if (result == NULL || result->ai_canonname == NULL
         || strchr (result->ai_canonname, '.') == NULL
-        || strlen (result->ai_canonname) > namelen -1) {
+        || strlen (result->ai_canonname) >= (size_t) namelen) {
 	freeaddrinfo (result);
         if (abort_if_no_fqdn) {
 #ifdef WIN32

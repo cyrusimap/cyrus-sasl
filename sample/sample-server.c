@@ -183,9 +183,9 @@ getpath(void *context __attribute__((unused)),
 
 static sasl_callback_t callbacks[] = {
   {
-    SASL_CB_LOG, (sasl_callback_ft)&sasl_my_log, NULL
+    SASL_CB_LOG, SASL_CB_PROC(&sasl_my_log), NULL
   }, {
-    SASL_CB_GETPATH, (sasl_callback_ft)&getpath, NULL
+    SASL_CB_GETPATH, SASL_CB_PROC(&getpath), NULL
   }, {
     SASL_CB_LIST_END, NULL, NULL
   }

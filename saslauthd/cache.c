@@ -59,6 +59,9 @@
 #include <openssl/hmac.h>
 #include <openssl/crypto.h>
 
+/* verbose logging of cache lookups */
+#define CACHE_DEBUG_FMT "[login=%s] [service=%s] [realm=%s]: %s"
+
 /****************************************
  * module globals
  *****************************************/
@@ -124,11 +127,11 @@ int cache_init(void) {
 	}
 
 	if (flags & VERBOSE) {
-		logger(L_DEBUG, L_FUNC, "bucket size: %d bytes",
+		logger(L_DEBUG, L_FUNC, "bucket size: %zu bytes",
 		       sizeof(struct bucket));
-		logger(L_DEBUG, L_FUNC, "stats size : %d bytes",
+		logger(L_DEBUG, L_FUNC, "stats size : %zu bytes",
 		       sizeof(struct stats));
-		logger(L_DEBUG, L_FUNC, "timeout    : %d seconds",
+		logger(L_DEBUG, L_FUNC, "timeout    : %u seconds",
 		       table_timeout);
 		logger(L_DEBUG, L_FUNC, "cache table: %d total bytes",
 		       bytes);
@@ -187,7 +190,6 @@ int cache_lookup(const char *user, const char *realm, const char *service, const
 	struct bucket		*high_bucket;
 	struct bucket		*read_bucket = NULL;
 	char			userrealmserv[CACHE_MAX_CREDS_LENGTH];
-	static char		*debug = "[login=%s] [service=%s] [realm=%s]: %s";
 
 
 	if (!(flags & CACHE_ENABLED))
@@ -283,7 +285,7 @@ int cache_lookup(const char *user, const char *realm, const char *service, const
 		if (CRYPTO_memcmp(pwd_digest, read_bucket->pwd_digest, CACHE_HMAC_DIGEST_LEN) == 0) {
 
 			if (flags & VERBOSE)
-				logger(L_DEBUG, L_FUNC, debug, user, service, realm, "found with valid passwd");
+				logger(L_DEBUG, L_FUNC, CACHE_DEBUG_FMT, user, service, realm, "found with valid passwd");
 
 			cache_un_lock(hash_offset);
 			table_stats->hits++;
@@ -291,14 +293,14 @@ int cache_lookup(const char *user, const char *realm, const char *service, const
 		}
 
 		if (flags & VERBOSE)
-			logger(L_DEBUG, L_FUNC, debug, user, service, realm, "found with invalid passwd, update pending");
+			logger(L_DEBUG, L_FUNC, CACHE_DEBUG_FMT, user, service, realm, "found with invalid passwd, update pending");
 
 		result->status = CACHE_FLUSH;
 
 	} else {
 
 		if (flags & VERBOSE)
-			logger(L_DEBUG, L_FUNC, debug, user, service, realm, "not found, update pending");
+			logger(L_DEBUG, L_FUNC, CACHE_DEBUG_FMT, user, service, realm, "not found, update pending");
 
 		result->status = CACHE_FLUSH_WITH_RESCAN;
 	}

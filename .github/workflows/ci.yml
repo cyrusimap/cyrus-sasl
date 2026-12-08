@@ -15,7 +15,7 @@ env:
 
 jobs:
   check:
-    name: make check (${{ matrix.name }})
+    name: ${{ matrix.title }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -24,24 +24,18 @@ jobs:
         include:
           # No sasldb backend or Kerberos tools: runtests.py groups that
           # need them must be skipped, not crash.  No ICU: SCRAM's
-          # "saslprep" option defaults to "raw".
+          # "saslprep" option defaults to "raw".  saslauthd is built with
+          # LDAP, and tested against a private slapd after make check.
           - name: minimal
-            packages: ""
-            configure: --without-icu
+            title: make check (minimal) + saslauthd vs slapd
+            packages: libldap-dev slapd ldap-utils
+            configure: --without-icu --with-dblib=none --with-ldap
             checkargs: ""
-          # Everything installed: every test group must run (--no-skip),
-          # and the GSSAPI/GS2 conformance tests run against their own KDC.
-          - name: full
-            packages: >-
-              liblmdb-dev libkrb5-dev krb5-kdc krb5-admin-server
-              libsocket-wrapper libnss-wrapper python3-gssapi
-              python3-openssl python3-cryptography python3-scramp
-              libicu-dev
-            configure: --with-dblib=lmdb --with-icu
-            checkargs: --no-skip
+            ldap: true
           # AddressSanitizer and UndefinedBehaviorSanitizer: any report
           # fails the conformance test that triggered it.
           - name: sanitizers
+            title: make check (sanitizers)
             packages: >-
               liblmdb-dev libkrb5-dev krb5-kdc krb5-admin-server
               python3-gssapi python3-openssl python3-cryptography
@@ -55,7 +49,11 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # Install slapd unconfigured: tests/saslauthd-ldap sets up its own.
+          echo 'slapd slapd/no_configuration boolean true' |
+            sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            --no-install-recommends \
             autoconf automake libtool pkg-config make gcc \
             libssl-dev python3 ${{ matrix.packages }}
 
@@ -71,6 +69,11 @@ jobs:
       - name: Test
         run: make check CHECKARGS="${{ matrix.checkargs }}"
 
+      # Uses the saslauthd built above.
+      - name: Test saslauthd against slapd
+        if: matrix.ldap
+        run: tests/saslauthd-ldap/run.sh
+
       - name: Upload test logs
         if: failure()
         uses: actions/upload-artifact@v4
@@ -82,9 +85,11 @@ jobs:
           if-no-files-found: ignore
 
   # Build and test from the release tarball, as a user would: catches
-  # files missing from EXTRA_DIST and VPATH-build problems.
+  # files missing from EXTRA_DIST and VPATH-build problems.  Everything is
+  # installed, so every test group must run (--no-skip), and the GSSAPI/GS2
+  # conformance tests run against their own KDC.
   distcheck:
-    name: make distcheck
+    name: make distcheck + make check (full)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -99,7 +104,7 @@ jobs:
             libssl-dev python3 liblmdb-dev libkrb5-dev krb5-kdc \
             krb5-admin-server libsocket-wrapper libnss-wrapper \
             python3-gssapi python3-openssl python3-cryptography \
-            python3-scramp \
+            python3-scramp libicu-dev \
             python3-sphinx python3-sphinx-rtd-theme \
             libpod-pom-view-restructured-perl
 
@@ -110,10 +115,21 @@ jobs:
 
       # make dist builds the HTML documentation, hence Sphinx and Pod::POM.
       - name: Distcheck
-        run: >
-          make distcheck
-          DISTCHECK_CONFIGURE_FLAGS=--with-dblib=lmdb
-          CHECKARGS=--no-skip
+        run: |
+          make distcheck CHECKARGS=--no-skip \
+            DISTCHECK_CONFIGURE_FLAGS="--with-dblib=lmdb --with-icu --enable-werror CFLAGS='$WARNING_CFLAGS'"
+
+      # distcheck builds and tests in cyrus-sasl-*/_build/sub, and leaves it
+      # behind when it fails.
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-distcheck
+          path: |
+            cyrus-sasl-*/_build/sub/config.log
+            cyrus-sasl-*/_build/sub/tests/.tests/
+          if-no-files-found: ignore
 
   # A static-only build, as distributions that ship static libraries do:
   # the installed libsasl2.a must carry the plugins, and pkg-config --static

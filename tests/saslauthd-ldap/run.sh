@@ -12,8 +12,9 @@
 #   - with slapd stopped, no password works.
 #
 # Needs slapd, ldap-utils and the OpenLDAP headers (Debian/Ubuntu paths).
-# Extra configure arguments can be given in $CONFIGURE_FLAGS (CI passes
-# --enable-werror), and configure takes CFLAGS from the environment.
+# Uses saslauthd as already built in this tree, if it is (CI builds it in
+# the minimal job); otherwise builds it, with any extra configure
+# arguments in $CONFIGURE_FLAGS and CFLAGS from the environment.
 # Exits nonzero if any check fails.
 set -euo pipefail
 

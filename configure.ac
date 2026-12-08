@@ -186,6 +186,15 @@ if test "$enable_sanitizers" != no; then
 fi
 AM_CONDITIONAL(SANITIZERS, test "$enable_sanitizers" != no)
 
+dnl -Werror is added to CFLAGS only after every check has run: under
+dnl -Werror, harmless warnings in autoconf's test programs would make
+dnl checks fail and silently change what gets built.
+AC_ARG_ENABLE(werror,
+  [AS_HELP_STRING([--enable-werror],
+    [treat compiler warnings as errors (for developers and CI) [no]])],
+  enable_werror=$enableval,
+  enable_werror=no)
+
 AC_ARG_WITH(purecov,[  --with-purecov          link with purecov])
 if test "$with_purecov" = yes; then
   AC_CHECK_PROGS(PURECOV, purecov)
@@ -1229,7 +1238,7 @@ AC_SUBST(LTGETNAMEINFOOBJS)
 
 dnl check for getpwnam
 sasl_cv_getpwnam=no
-AC_CHECK_FUNC(getpwnam, [AC_DEFINE(HAVE_GETPWNAM,[],
+AC_CHECK_FUNC(getpwnam, [AC_DEFINE(HAVE_GETPWNAM,[1],
 	[do we have getpwnam()?])], [sasl_cv_getpwnam=yes])
 AC_SUBST(GETPWNAM)
 
@@ -1543,6 +1552,10 @@ AH_BOTTOM([#if defined __GNUC__ &&  __GNUC__ > 6
     #define GCC_FALLTHROUGH /* fall through */
 #endif
 ])
+
+if test "$enable_werror" = yes; then
+  CFLAGS="$CFLAGS -Werror"
+fi
 
 AC_CONFIG_HEADERS(config.h)
 

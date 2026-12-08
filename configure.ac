@@ -779,14 +779,38 @@ fi
 
 LIB_MYSQL=""
 
+dnl Prefer mysql_config, which MySQL and MariaDB both ship: it knows the
+dnl include directory and the extra libraries, such as -lz, that a
+dnl static libmysqlclient needs.
+MYSQL_CONFIG=
+case "$with_mysql" in
+    no) ;;
+    notfound) AC_PATH_PROG(MYSQL_CONFIG, mysql_config) ;;
+    *) if test -x "$with_mysql/bin/mysql_config"; then
+           MYSQL_CONFIG="$with_mysql/bin/mysql_config"
+       fi ;;
+esac
+
+if test -n "$MYSQL_CONFIG"; then
+     LIB_MYSQL=`$MYSQL_CONFIG --libs`
+     save_CPPFLAGS=$CPPFLAGS
+     save_LIBS=$LIBS
+     CPPFLAGS="$CPPFLAGS `$MYSQL_CONFIG --include`"
+     LIBS="$LIB_MYSQL $LIBS"
+     AC_CHECK_FUNC(mysql_select_db,
+           AC_DEFINE(HAVE_MYSQL, [], [Do we have mysql support?]),
+           [AC_MSG_WARN(MySQL library from $MYSQL_CONFIG does not work)
+            CPPFLAGS=$save_CPPFLAGS
+            LIB_MYSQL=""
+            with_mysql=no])
+     LIBS=$save_LIBS
+else
 case "$with_mysql" in
     no) true;;
     notfound)
      save_LDFLAGS=$LDFLAGS
-     LIB_MYSQL=`mysql_config --libs`
      LIB_MYSQL="-lmysqlclient"
      LDFLAGS="$LDFLAGS $LIB_MYSQL"
-     # CPPFLAGS="${CPPFLAGS} `mysql_config --include`"
      AC_CHECK_LIB(mysqlclient, mysql_select_db,
            AC_DEFINE(HAVE_MYSQL, [], [Do we have mysql support?]),
            [AC_MSG_WARN(MySQL library mysqlclient does not work)
@@ -828,6 +852,7 @@ case "$with_mysql" in
        LDFLAGS=$save_LDFLAGS;;
          
 esac
+fi
 AC_SUBST(LIB_MYSQL)
 
 dnl PgSQL

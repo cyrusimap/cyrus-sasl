@@ -104,7 +104,7 @@ jobs:
             libssl-dev python3 liblmdb-dev libkrb5-dev krb5-kdc \
             krb5-admin-server libsocket-wrapper libnss-wrapper \
             python3-gssapi python3-openssl python3-cryptography \
-            python3-scramp libicu-dev \
+            python3-scramp libicu-dev default-libmysqlclient-dev \
             python3-sphinx python3-sphinx-rtd-theme \
             libpod-pom-view-restructured-perl
 
@@ -117,7 +117,7 @@ jobs:
       - name: Distcheck
         run: |
           make distcheck CHECKARGS=--no-skip \
-            DISTCHECK_CONFIGURE_FLAGS="--with-dblib=lmdb --with-icu --enable-werror CFLAGS='$WARNING_CFLAGS'"
+            DISTCHECK_CONFIGURE_FLAGS="--with-dblib=lmdb --with-icu --enable-sql --with-mysql --without-pgsql --without-sqlite --without-sqlite3 --enable-werror CFLAGS='$WARNING_CFLAGS'"
 
       # distcheck builds and tests in cyrus-sasl-*/_build/sub, and leaves it
       # behind when it fails.

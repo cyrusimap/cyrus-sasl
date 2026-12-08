@@ -915,7 +915,7 @@ static int sql_auxprop_lookup(void *glob_context,
     char *query = NULL;
     char *escap_userid = NULL;
     char *escap_realm = NULL;
-    char *remoteaddrport = NULL;
+    const char *remoteaddrport = NULL;
     sql_settings_t *settings;
     int verify_against_hashed_password;
     int saw_user_password = 0;
@@ -1353,7 +1353,7 @@ static sasl_auxprop_plug_t sql_auxprop_plugin = {
     NULL,		/* glob_context */
     sql_auxprop_free,	/* auxprop_free */
     sql_auxprop_lookup,	/* auxprop_lookup */
-    "sql",		/* name */
+    (char *) "sql",	/* name */
     sql_auxprop_store	/* auxprop_store */
 };
 

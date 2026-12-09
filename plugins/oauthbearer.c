@@ -1053,7 +1053,7 @@ static sasl_client_plug_t oauthbearer_client_plugins[] =
     }
 };
 
-int oauthbearer_client_plug_init(sasl_utils_t *utils,
+int oauthbearer_client_plug_init(const sasl_utils_t *utils,
 				 int maxversion,
 				 int *out_version,
 				 sasl_client_plug_t **pluglist,

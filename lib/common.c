@@ -88,7 +88,7 @@ static const char *sasl_root_key = SASL_ROOT_KEY;
 static int _sasl_getpath(void *context __attribute__((unused)), const char **path);
 static int _sasl_getpath_simple(void *context __attribute__((unused)), const char **path);
 static int _sasl_getconfpath(void *context __attribute__((unused)), char ** path);
-static int _sasl_getconfpath_simple(void *context __attribute__((unused)), const char **path);
+static int _sasl_getconfpath_simple(void *context __attribute__((unused)), char **path);
 
 static int _sasl_get_default_path(void *context __attribute__((unused)),
 			    const char * reg_key_name,
@@ -109,11 +109,31 @@ int (*_sasl_server_cleanup_hook)(void) = NULL;
 int (*_sasl_client_idle_hook)(sasl_conn_t *conn) = NULL;
 int (*_sasl_server_idle_hook)(sasl_conn_t *conn) = NULL;
 
+static void *sasl_default_malloc(size_t size)
+{
+  return malloc(size);
+}
+
+static void *sasl_default_calloc(size_t nmemb, size_t size)
+{
+  return calloc(nmemb, size);
+}
+
+static void *sasl_default_realloc(void *ptr, size_t size)
+{
+  return realloc(ptr, size);
+}
+
+static void sasl_default_free(void *ptr)
+{
+  free(ptr);
+}
+
 sasl_allocation_utils_t _sasl_allocation_utils={
-  (sasl_malloc_t *)  &malloc,
-  (sasl_calloc_t *)  &calloc,
-  (sasl_realloc_t *) &realloc,
-  (sasl_free_t *) &free
+  &sasl_default_malloc,
+  &sasl_default_calloc,
+  &sasl_default_realloc,
+  &sasl_default_free
 };
 int _sasl_allocation_locked = 0;
 
@@ -1637,7 +1657,7 @@ static int
 _sasl_getsimple(void *context,
 		int id,
 		const char ** result,
-		size_t *len)
+		unsigned *len)
 {
   const char *userid;
 
@@ -1648,13 +1668,13 @@ _sasl_getsimple(void *context,
     userid = getenv("USER");
     if (userid != NULL) {
 	*result = userid;
-	if (len) *len = strlen(userid);
+	if (len) *len = (unsigned) strlen(userid);
 	return SASL_OK;
     }
     userid = getenv("USERNAME");
     if (userid != NULL) {
 	*result = userid;
-	if (len) *len = strlen(userid);
+	if (len) *len = (unsigned) strlen(userid);
 	return SASL_OK;
     }
 #ifdef WIN32
@@ -1670,7 +1690,7 @@ _sasl_getsimple(void *context,
 	if ( rval) { /* got a userid */
         WideCharToMultiByte(CP_UTF8, 0, tsender, -1, sender, sizeof(sender), NULL, NULL); /* -1 ensures null-terminated utf8 */
 		*result = sender;
-		if (len) *len = strlen(sender);
+		if (len) *len = (unsigned) strlen(sender);
 		return SASL_OK;
 	}
     }
@@ -1821,7 +1841,7 @@ _sasl_getconfpath(void *context __attribute__((unused)),
 
 static int
 _sasl_getconfpath_simple(void *context __attribute__((unused)),
-                         const char **path)
+                         char **path)
 {
     if (! path) {
         return SASL_BADPARAM;
@@ -1839,8 +1859,8 @@ _sasl_getconfpath_simple(void *context __attribute__((unused)),
 
 static int
 _sasl_verifyfile(void *context __attribute__((unused)),
-		 char *file  __attribute__((unused)),
-		 int type  __attribute__((unused)))
+		 const char *file  __attribute__((unused)),
+		 sasl_verify_type_t type  __attribute__((unused)))
 {
   /* always say ok */
   return SASL_OK;

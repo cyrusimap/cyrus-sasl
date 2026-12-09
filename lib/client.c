@@ -288,13 +288,26 @@ client_idle(sasl_conn_t *conn)
  *  ...
  */
 
+static int client_add_plugin_ep(const char *plugname, void *entry_point)
+{
+  return sasl_client_add_plugin(plugname,
+				(sasl_client_plug_init_t *)entry_point);
+}
+
+static int client_canonuser_add_plugin_ep(const char *plugname,
+					  void *entry_point)
+{
+  return sasl_canonuser_add_plugin(plugname,
+				   (sasl_canonuser_init_t *)entry_point);
+}
+
 /* Called with the init lock held, when the client side isn't active. */
 static int client_init(const sasl_callback_t *callbacks)
 {
   int ret;
   const add_plugin_list_t ep_list[] = {
-      { "sasl_client_plug_init", (add_plugin_t *)sasl_client_add_plugin },
-      { "sasl_canonuser_init", (add_plugin_t *)sasl_canonuser_add_plugin },
+      { "sasl_client_plug_init", client_add_plugin_ep },
+      { "sasl_canonuser_init", client_canonuser_add_plugin_ep },
       { NULL, NULL }
   };
 

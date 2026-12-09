@@ -50,7 +50,10 @@ typedef enum {
 typedef struct {
 	_sasl_plug_type type;
 	char *name;
-	sasl_client_plug_init_t *plug;
+	sasl_client_plug_init_t *client;
+	sasl_server_plug_init_t *server;
+	sasl_auxprop_init_t *auxprop;
+	sasl_canonuser_init_t *canonuser;
 } _sasl_plug_rec;
 
 /* For static linking */
@@ -68,13 +71,13 @@ sasl_canonuser_init_t x##_canonuser_plug_init
 
 /* Static Compillation Foo */
 #define SPECIFIC_CLIENT_PLUG_INIT( x, n )\
-	{ CLIENT, n, x##_client_plug_init }
+	{ CLIENT, n, x##_client_plug_init, NULL, NULL, NULL }
 #define SPECIFIC_SERVER_PLUG_INIT( x, n )\
-	{ SERVER, n, (sasl_client_plug_init_t *)x##_server_plug_init }
+	{ SERVER, n, NULL, x##_server_plug_init, NULL, NULL }
 #define SPECIFIC_AUXPROP_PLUG_INIT( x, n )\
-	{ AUXPROP, n, (sasl_client_plug_init_t *)x##_auxprop_plug_init }
+	{ AUXPROP, n, NULL, NULL, x##_auxprop_plug_init, NULL }
 #define SPECIFIC_CANONUSER_PLUG_INIT( x, n )\
-	{ CANONUSER, n, (sasl_client_plug_init_t *)x##_canonuser_plug_init }
+	{ CANONUSER, n, NULL, NULL, NULL, x##_canonuser_plug_init }
 
 #ifdef STATIC_ANONYMOUS
 extern SPECIFIC_SERVER_PLUG_INIT_PROTO( anonymous );
@@ -144,5 +147,5 @@ _sasl_plug_rec _sasl_static_plugins[] = {
 #ifdef STATIC_LDAPDB
     SPECIFIC_AUXPROP_PLUG_INIT( ldapdb, "LDAPDB" ),
 #endif
-	{ UNKNOWN, NULL, NULL }
+	{ UNKNOWN, NULL, NULL, NULL, NULL, NULL }
 };

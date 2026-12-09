@@ -226,7 +226,7 @@ static sasl_callback_t client_callbacks[] = {
   }
 };
 
-typedef void *foreach_t(char *mech, void *rock);
+typedef void foreach_t(char *mech, void *rock);
 
 typedef struct tosend_s {
     corrupt_type_t type; /* type of corruption to make */
@@ -438,8 +438,10 @@ void *my_mutex_new(void)
     return ret;
 }
 
-int my_mutex_lock(my_mutex_t *m)
+int my_mutex_lock(void *arg)
 {
+    my_mutex_t *m = (my_mutex_t *)arg;
+
     if (m->val != 0)
     {
 	fatal("Trying to lock a mutex already locked [single-threaded app]");
@@ -449,8 +451,10 @@ int my_mutex_lock(my_mutex_t *m)
     return SASL_OK;
 }
 
-int my_mutex_unlock(my_mutex_t *m)
+int my_mutex_unlock(void *arg)
 {
+    my_mutex_t *m = (my_mutex_t *)arg;
+
     if (m->val != 1)
     {
 	fatal("Unlocking mutex that isn't locked");
@@ -461,8 +465,10 @@ int my_mutex_unlock(my_mutex_t *m)
     return SASL_OK;
 }
 
-void my_mutex_dispose(my_mutex_t *m)
+void my_mutex_dispose(void *arg)
 {
+    my_mutex_t *m = (my_mutex_t *)arg;
+
     if (m==NULL) return;
 
     free(m);
@@ -509,15 +515,16 @@ static struct sasl_callback goodsasl_cb[] = {
 
 #if defined(DO_DLOPEN) && (defined(PIC) || (!defined(PIC) && defined(TRY_DLOPEN_WHEN_STATIC)))
 int givebadpath(void * context __attribute__((unused)), 
-		char ** path)
+		const char ** path)
 {
     int lup;
-    *path = malloc(10000);    
-    strcpy(*path,"/tmp/is/not/valid/path/");
+    char *buf = malloc(10000);
+    strcpy(buf,"/tmp/is/not/valid/path/");
 
     for (lup = 0;lup<1000;lup++)
-	strcat(*path,"a/");
+	strcat(buf,"a/");
 
+    *path = buf;
     return SASL_OK;
 }
 
@@ -594,16 +601,16 @@ void init(unsigned int seed)
     result = gethostname(myhostname, sizeof(myhostname)-1);
     if (result == -1) fatal("gethostname");
 
-    sasl_set_mutex((sasl_mutex_alloc_t *) &my_mutex_new,
-		   (sasl_mutex_lock_t *) &my_mutex_lock,
-		   (sasl_mutex_unlock_t *) &my_mutex_unlock,
-		   (sasl_mutex_free_t *) &my_mutex_dispose);
+    sasl_set_mutex(&my_mutex_new,
+		   &my_mutex_lock,
+		   &my_mutex_unlock,
+		   &my_mutex_dispose);
 
 #ifndef WITH_DMALLOC
-    sasl_set_alloc((sasl_malloc_t *)test_malloc,
-		   (sasl_calloc_t *)test_calloc,
-		   (sasl_realloc_t *)test_realloc,
-		   (sasl_free_t *)test_free);
+    sasl_set_alloc(test_malloc,
+		   test_calloc,
+		   test_realloc,
+		   test_free);
 #endif
 
 }
@@ -2686,13 +2693,13 @@ void test_rand_corrupt(unsigned steps)
 	tosend.client_callbacks = NULL;
 
 	printf("RANDOM TEST: (%s in step %d) (%d of %d)\n",corrupt_types[tosend.type],tosend.step,lup+1,steps);
-	foreach_mechanism((foreach_t *) &sendbadsecond,&tosend);
+	foreach_mechanism(&sendbadsecond,&tosend);
     }
 }
 
 void test_proxypolicy() 
 {
-    foreach_mechanism((foreach_t *) &do_proxypolicy_test,NULL);
+    foreach_mechanism(&do_proxypolicy_test,NULL);
 }
 
 void test_all_corrupt() 
@@ -2705,14 +2712,14 @@ void test_all_corrupt()
 	for(tosend.step=0; tosend.step<MAX_STEPS; tosend.step++) {
 	    printf("TEST: %s in step %d:\n", corrupt_types[tosend.type],
 		   tosend.step);
-	    foreach_mechanism((foreach_t *) &sendbadsecond, &tosend);
+	    foreach_mechanism(&sendbadsecond, &tosend);
 	}
     }
 }
 
 void test_seclayer() 
 {
-    foreach_mechanism((foreach_t *) &testseclayer, NULL);
+    foreach_mechanism(&testseclayer, NULL);
 }
 
 void create_ids(void)
@@ -3059,23 +3066,23 @@ int main(int argc, char **argv)
 	tosend.client_callbacks = client_interactions;
 	
 	printf("Testing client-first/no-server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_clientfirst,&tosend);
+	foreach_mechanism(&test_clientfirst,&tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of client-first/no-server-last...ok\n");
 
 	printf("Testing no-client-first/no-server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_noclientfirst, &tosend);
+	foreach_mechanism(&test_noclientfirst, &tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of no-client-first/no-server-last...ok\n");
 	
 	printf("Testing no-client-first/server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_noclientfirst_andserverlast,
+	foreach_mechanism(&test_noclientfirst_andserverlast,
 			  &tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of no-client-first/server-last...ok\n");
 
 	printf("Testing client-first/server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_serverlast, &tosend);
+	foreach_mechanism(&test_serverlast, &tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of client-first/server-last...ok\n");
 
@@ -3083,23 +3090,23 @@ int main(int argc, char **argv)
 	printf("-=-=-=-=- And now using the callbacks interface -=-=-=-=-\n");
 
 	printf("Testing client-first/no-server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_clientfirst,&tosend);
+	foreach_mechanism(&test_clientfirst,&tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of client-first/no-server-last...ok\n");
 
 	printf("Testing no-client-first/no-server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_noclientfirst, &tosend);
+	foreach_mechanism(&test_noclientfirst, &tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of no-client-first/no-server-last...ok\n");
 	
 	printf("Testing no-client-first/server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_noclientfirst_andserverlast,
+	foreach_mechanism(&test_noclientfirst_andserverlast,
 			  &tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of no-client-first/server-last...ok\n");
 
 	printf("Testing client-first/server-last correctly...\n");
-	foreach_mechanism((foreach_t *) &test_serverlast, &tosend);
+	foreach_mechanism(&test_serverlast, &tosend);
 	if(mem_stat() != SASL_OK) fatal("memory error");
 	printf("Test of client-first/server-last...ok\n");
     } else {

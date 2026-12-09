@@ -483,7 +483,7 @@ static sasl_client_plug_t plain_client_plugins[] =
     }
 };
 
-int plain_client_plug_init(sasl_utils_t *utils,
+int plain_client_plug_init(const sasl_utils_t *utils,
 			   int maxversion,
 			   int *out_version,
 			   sasl_client_plug_t **pluglist,

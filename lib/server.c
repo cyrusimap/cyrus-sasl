@@ -832,6 +832,26 @@ static int parse_mechlist_file(const char *mechlistfile)
  *  SASL_BADVERS   -- Mechanism version mismatch
  */
 
+static int server_add_plugin_ep(const char *plugname, void *entry_point)
+{
+    return sasl_server_add_plugin(plugname,
+				  (sasl_server_plug_init_t *)entry_point);
+}
+
+static int server_auxprop_add_plugin_ep(const char *plugname,
+					void *entry_point)
+{
+    return sasl_auxprop_add_plugin(plugname,
+				   (sasl_auxprop_init_t *)entry_point);
+}
+
+static int server_canonuser_add_plugin_ep(const char *plugname,
+					  void *entry_point)
+{
+    return sasl_canonuser_add_plugin(plugname,
+				     (sasl_canonuser_init_t *)entry_point);
+}
+
 /* Called with the init lock held, when the server side isn't active. */
 static int server_init(const sasl_callback_t *callbacks,
 		       const char *appname)
@@ -845,9 +865,9 @@ static int server_init(const sasl_callback_t *callbacks,
 #endif
 
     const add_plugin_list_t ep_list[] = {
-	{ "sasl_server_plug_init", (add_plugin_t *)sasl_server_add_plugin },
-	{ "sasl_auxprop_plug_init", (add_plugin_t *)sasl_auxprop_add_plugin },
-	{ "sasl_canonuser_init", (add_plugin_t *)sasl_canonuser_add_plugin },
+	{ "sasl_server_plug_init", server_add_plugin_ep },
+	{ "sasl_auxprop_plug_init", server_auxprop_add_plugin_ep },
+	{ "sasl_canonuser_init", server_canonuser_add_plugin_ep },
 	{ NULL, NULL }
     };
 

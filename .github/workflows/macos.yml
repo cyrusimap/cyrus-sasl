@@ -4,6 +4,16 @@ on:
   push:
     branches: [master]
   pull_request:
+    # Documentation-only changes; see the changes job in ci.yml.
+    paths-ignore:
+      - 'docsrc/**'
+      - 'doc/**'
+      - '**.md'
+      - 'README'
+      - 'README.*'
+      - 'AUTHORS'
+      - 'ChangeLog'
+      - 'INSTALL.TXT'
   workflow_dispatch:
 
 permissions:

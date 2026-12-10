@@ -75,7 +75,7 @@
  * declarations/protos
  *****************************************/
 static void	do_request(void *, char *, size_t, door_desc_t *, uint_t);
-static void	send_no(char *);
+static void	send_no(const char *);
 static void	need_thread(door_info_t*);
 static void	*server_thread(void *);
 
@@ -249,6 +249,9 @@ do_request(void *cookie, char *data, size_t datasize, door_desc_t *dp, uint_t nd
 	char			realm[MAX_REQ_LEN + 1];    /* user realm for authentication          */
 	char			client_addr[MAX_REQ_LEN + 1];  /* client address and port            */
 
+	(void) cookie;
+	(void) dp;
+	(void) ndesc;
 
 	/**************************************************************
 	 * The input data string consists of the login id, password,
@@ -393,7 +396,8 @@ do_request(void *cookie, char *data, size_t datasize, door_desc_t *dp, uint_t nd
 void need_thread(door_info_t *di) {
     pthread_t newt;
     int more;
-    
+
+    (void) di;
     if (num_procs > 0) {
 	pthread_mutex_lock(&num_lock);
 	more = (num_thr < num_procs);
@@ -410,6 +414,7 @@ void need_thread(door_info_t *di) {
  * Make it available for door invocations.
  **************************************************************/
 void *server_thread(void *arg) {
+    (void) arg;
     pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, NULL);
 
     safe_door_return(NULL, 0);
@@ -422,7 +427,7 @@ void *server_thread(void *arg) {
  * request data, we may want to attempt to send back a
  * "NO" response through the door. The mesg is optional.
  **************************************************************/
-void send_no(char *mesg) {
+void send_no(const char *mesg) {
 	char		buff[1024];
 
 	buff[0] = 'N';

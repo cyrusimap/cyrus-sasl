@@ -105,11 +105,12 @@ static int saslauthd_verify_password(const char *saslauthd_path,
     char *query_end = query;
     int s;
     struct sockaddr_un srvaddr;
-    int r;
-    unsigned short count;
     char pwpath[sizeof(srvaddr.sun_path)];
 #ifdef USE_DOORS
     door_arg_t arg;
+#else
+    int r;
+    unsigned short count;
 #endif
 
     if(!service) service = "imap";

@@ -14,19 +14,19 @@ Synopsis
     #include <sasl/saslplug.h>
 
     int sasl_canonuser_add_plugin(const char *plugname,
-                    sasl_canonuser_plug_init_t *cplugfunc);
+                    sasl_canonuser_init_t *cplugfunc);
 
 Description
 ===========
 
-.. c:function:: int sasl_canonuser_add_plugin(const char *plugname, sasl_canonuser_plug_init_t *cplugfunc);
+.. c:function:: int sasl_canonuser_add_plugin(const char *plugname, sasl_canonuser_init_t *cplugfunc);
 
     **sasl_canonuser_add_plugin** adds a user canonicalization plugin to the
     current list of user canonicalization plugins in the SASL library.
 
     :param plugname: is the name of the user canonicalization plugin.
 
-    :param cplugfunc: is filled in by the sasl_canonuser_plug_init_t structure.
+    :param cplugfunc: is filled in by the sasl_canonuser_init_t structure.
 
     :returns: Returns  :c:macro:`SASL_OK` on success. See
         :saslman:`sasl_errors(3)` for meanings of other return codes.

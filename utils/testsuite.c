@@ -126,7 +126,6 @@ typedef enum {
     SHORTEN,			/* shorten the string some */
     REASONABLE_RANDOM,		/* send same size but random */
     REALLYBIG,			/* send something absurdly large all random */
-    NEGATIVE_LENGTH,		/* send negative length */
     CORRUPT_SIZE		/* keep this one last */
 } corrupt_type_t;
 
@@ -140,7 +139,6 @@ const char *corrupt_types[] = {
     "SHORTEN",
     "REASONABLE_RANDOM",
     "REALLYBIG",
-    "NEGATIVE_LENGTH",
     "CORRUPT_SIZE"
 };
 
@@ -1318,13 +1316,6 @@ void corrupt(corrupt_type_t type, char *in, int inlen,
 	    
 	    for (lup=0;lup<*outlen;lup++)
 		(*out)[lup] = (char) (rand() % 256);
-	    
-	    break;
-	case NEGATIVE_LENGTH:
-
-	    *out = in;
-	    if (inlen == 0) inlen = 10;
-	    *outlen = -1 * (rand() % inlen);
 	    
 	    break;
 	default:

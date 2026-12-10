@@ -228,3 +228,43 @@ jobs:
             make -j"$(sysctl -n hw.ncpu)"
             make check
             trap - EXIT
+
+  # Solaris, in a VM: the only build of saslauthd's doors IPC
+  # (--with-ipctype=doors), with Solaris libc and GCC.  After make
+  # check, tests/saslauthd-doors runs saslauthd over a door end to end.
+  solaris:
+    name: Solaris
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test in a Solaris VM
+        uses: vmactions/solaris-vm@v1
+        with:
+          release: "11.4-gcc"
+          copyback: false
+          prepare: |
+            # Exit status 4 means everything was already installed.
+            pkg install --accept developer/build/autoconf \
+              developer/build/automake developer/build/libtool \
+              developer/build/gnu-make developer/build/pkg-config ||
+              [ $? -eq 4 ]
+          run: |
+            set -e
+            show_logs() {
+              tail -n 100 config.log 2>/dev/null || true
+              find tests/.tests -type f -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; \
+                2>/dev/null || true
+            }
+            trap 'show_logs' EXIT
+            NOCONFIGURE=1 ./autogen.sh
+            ./configure --with-ipctype=doors --with-dblib=ndbm \
+              CFLAGS="-g -O2 -Wextra -Wwrite-strings -Wformat=2"
+            grep -q '^#define USE_DOORS' config.h ||
+              { echo "configure did not select doors"; exit 1; }
+            gmake -j"$(psrinfo | wc -l)"
+            gmake check
+            trap - EXIT
+            tests/saslauthd-doors/run.sh

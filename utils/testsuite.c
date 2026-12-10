@@ -512,15 +512,16 @@ static struct sasl_callback goodsasl_cb[] = {
 
 #if defined(DO_DLOPEN) && (defined(PIC) || (!defined(PIC) && defined(TRY_DLOPEN_WHEN_STATIC)))
 int givebadpath(void * context __attribute__((unused)), 
-		char ** path)
+		const char ** path)
 {
+    static char buf[10000];
     int lup;
-    *path = malloc(10000);    
-    strcpy(*path,"/tmp/is/not/valid/path/");
 
+    strcpy(buf, "/tmp/is/not/valid/path/");
     for (lup = 0;lup<1000;lup++)
-	strcat(*path,"a/");
+	strcat(buf, "a/");
 
+    *path = buf;
     return SASL_OK;
 }
 

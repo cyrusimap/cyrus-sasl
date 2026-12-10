@@ -396,8 +396,10 @@ do_request(void *cookie, char *data, size_t datasize, door_desc_t *dp, uint_t nd
 void need_thread(door_info_t *di) {
     pthread_t newt;
     int more;
+    int rc;
 
     (void) di;
+
     if (num_procs > 0) {
 	pthread_mutex_lock(&num_lock);
 	more = (num_thr < num_procs);
@@ -406,7 +408,17 @@ void need_thread(door_info_t *di) {
 	if (!more) return;
     }
 
-    pthread_create(&newt, &thread_attr, &server_thread, NULL);
+    rc = pthread_create(&newt, &thread_attr, &server_thread, NULL);
+    if (rc != 0) {
+	logger(L_ERR, L_FUNC, "pthread_create: %s", strerror(rc));
+
+	/* give back the slot we took, or the pool shrinks for good */
+	if (num_procs > 0) {
+	    pthread_mutex_lock(&num_lock);
+	    num_thr--;
+	    pthread_mutex_unlock(&num_lock);
+	}
+    }
 }
 
 /*************************************************************

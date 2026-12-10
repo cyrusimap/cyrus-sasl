@@ -37,9 +37,9 @@ int main(void)
 
 #include <pthread.h>
 
-typedef pthread_mutex_t lock_t;
-typedef pthread_cond_t cond_t;
-typedef pthread_t thread_t;
+typedef pthread_mutex_t tlock_t;
+typedef pthread_cond_t tcond_t;
+typedef pthread_t tthread_t;
 #define LOCK_INITIALIZER PTHREAD_MUTEX_INITIALIZER
 #define COND_INITIALIZER PTHREAD_COND_INITIALIZER
 #define lock(l)          pthread_mutex_lock(l)
@@ -49,12 +49,12 @@ typedef pthread_t thread_t;
 #define THREAD_FUNC(f)   static void *f(void *arg)
 #define THREAD_RETURN    return NULL
 
-static int thread_start(thread_t *t, void *(*f)(void *))
+static int thread_start(tthread_t *t, void *(*f)(void *))
 {
     return pthread_create(t, NULL, f, NULL) == 0 ? 0 : -1;
 }
 
-static void thread_join(thread_t t)
+static void thread_join(tthread_t t)
 {
     pthread_join(t, NULL);
 }
@@ -64,9 +64,9 @@ static void thread_join(thread_t t)
 #include <windows.h>
 #include <process.h>
 
-typedef SRWLOCK lock_t;
-typedef CONDITION_VARIABLE cond_t;
-typedef HANDLE thread_t;
+typedef SRWLOCK tlock_t;
+typedef CONDITION_VARIABLE tcond_t;
+typedef HANDLE tthread_t;
 #define LOCK_INITIALIZER SRWLOCK_INIT
 #define COND_INITIALIZER CONDITION_VARIABLE_INIT
 #define lock(l)          AcquireSRWLockExclusive(l)
@@ -76,13 +76,13 @@ typedef HANDLE thread_t;
 #define THREAD_FUNC(f)   static unsigned __stdcall f(void *arg)
 #define THREAD_RETURN    return 0
 
-static int thread_start(thread_t *t, unsigned (__stdcall *f)(void *))
+static int thread_start(tthread_t *t, unsigned (__stdcall *f)(void *))
 {
     *t = (HANDLE)_beginthreadex(NULL, 0, f, NULL, 0, NULL);
     return *t ? 0 : -1;
 }
 
-static void thread_join(thread_t t)
+static void thread_join(tthread_t t)
 {
     WaitForSingleObject(t, INFINITE);
     CloseHandle(t);
@@ -99,12 +99,12 @@ static void thread_join(thread_t t)
 
 static const char *plugindir;
 static int failures;
-static lock_t fail_lock = LOCK_INITIALIZER;
+static tlock_t fail_lock = LOCK_INITIALIZER;
 
 /* A reusable barrier; pthread_barrier_t isn't available everywhere. */
 static struct {
-    lock_t lock;
-    cond_t cond;
+    tlock_t lock;
+    tcond_t cond;
     int waiting;
     unsigned generation;
 } barrier = { LOCK_INITIALIZER, COND_INITIALIZER, 0, 0 };
@@ -222,7 +222,7 @@ THREAD_FUNC(worker)
 
 int main(void)
 {
-    thread_t threads[NTHREADS];
+    tthread_t threads[NTHREADS];
     const sasl_callback_t bad[] = {
         { SASL_CB_LOG, NULL, NULL },
         { SASL_CB_LIST_END, NULL, NULL }

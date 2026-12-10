@@ -14,8 +14,74 @@ env:
   WARNING_CFLAGS: -g -O2 -Wextra -Wwrite-strings -Wformat=2
 
 jobs:
+  # Which kind of change this is.  A pull request that only changes the
+  # documentation skips the jobs that compile and test the code, and runs
+  # the docs job instead.  Pushes to master always run everything.  Keep
+  # this list in step with paths-ignore in macos.yml and windows.yml.
+  changes:
+    name: changed files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+
+      - name: Classify
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if test "$EVENT" = pull_request; then
+            # HEAD is the merge of the pull request into its base; HEAD^1
+            # is the base.
+            code=false
+            for f in $(git diff --name-only HEAD^1 HEAD); do
+              case $f in
+                docsrc/*|doc/*|*.md|README|README.*|AUTHORS|ChangeLog|INSTALL.TXT) ;;
+                *) echo "code: $f"; code=true; break ;;
+              esac
+            done
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code=$code"
+
+  # make dist runs Sphinx on docsrc for the man pages and the HTML, so a
+  # documentation change can still break it.  distcheck covers this when
+  # the code changes too.
+  docs:
+    name: docs (make dist)
+    needs: changes
+    if: needs.changes.outputs.code != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool pkg-config make gcc libssl-dev \
+            python3-sphinx python3-sphinx-rtd-theme \
+            libpod-pom-view-restructured-perl
+
+      - name: Configure
+        run: |
+          NOCONFIGURE=1 ./autogen.sh
+          ./configure
+
+      - name: make dist
+        run: make dist
+
   check:
     name: ${{ matrix.title }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -90,6 +156,8 @@ jobs:
   # conformance tests run against their own KDC.
   distcheck:
     name: make distcheck + make check (full)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -136,6 +204,8 @@ jobs:
   # must name everything needed to link it.
   static:
     name: static libsasl2.a
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -194,6 +264,8 @@ jobs:
   # is built with -Werror somewhere and GDBM also gets make check.
   freebsd:
     name: FreeBSD
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
@@ -234,6 +306,8 @@ jobs:
   # check, tests/saslauthd-doors runs saslauthd over a door end to end.
   solaris:
     name: Solaris
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 

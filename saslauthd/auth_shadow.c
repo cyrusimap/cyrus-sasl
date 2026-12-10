@@ -120,7 +120,9 @@ auth_shadow (
     struct spwd spbuf;
     char spdata[PWBUFSZ];		/* spbuf indirect data goes in here */
 
+#    ifdef HAVE_CRYPT_R
     struct crypt_data cdata;
+#    endif /* HAVE_CRYPT_R */
 #  endif /* _REENTRANT */
     /* END VARIABLES */
 
@@ -175,11 +177,11 @@ auth_shadow (
     today = (long)time(NULL)/(24L*60*60);
 
 #  ifdef _REENTRANT
-#    ifdef GETXXNAM_R_5ARG
+#    ifdef GETSPNAM_R_5ARG
 	(void) getspnam_r(login, &spbuf, spdata, sizeof(spdata), &sp);
 #    else
     sp = getspnam_r(login, &spbuf, spdata, sizeof(spdata));
-#    endif /* GETXXNAM_R_5ARG */
+#    endif /* GETSPNAM_R_5ARG */
 #  else
     sp = getspnam(login);
 #  endif /* _REENTRANT */
@@ -213,12 +215,12 @@ auth_shadow (
 	RETURN("NO Insufficient permission to access NIS authentication database (saslauthd)");
     }
 
-#  ifdef _REENTRANT
+#  if defined(_REENTRANT) && defined(HAVE_CRYPT_R)
     cdata.initialized = 0;
     cpw = crypt_r(password, sp->sp_pwdp, &cdata);
 #  else
     cpw = crypt(password, sp->sp_pwdp);
-#  endif /* _REENTRANT */
+#  endif
     if (!cpw || strcmp(sp->sp_pwdp, (const char *)cpw)) {
 	if (flags & VERBOSE) {
 	    /*

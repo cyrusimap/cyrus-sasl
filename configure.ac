@@ -599,6 +599,33 @@ LIB_PAM=""
 if test "$with_pam" != no; then
   AC_DEFINE(HAVE_PAM,[],[Support for PAM?])
   LIB_PAM="-lpam"
+
+  dnl Linux-PAM and OpenPAM pass the conversation function const messages;
+  dnl Solaris doesn't.  Warnings are errors here, so a mismatch fails.
+  AC_CACHE_CHECK([whether the PAM conversation function takes const messages],
+    [sasl_cv_pam_conv_const], [
+    cmu_saved_werror=$ac_c_werror_flag
+    ac_c_werror_flag=yes
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+#include <stddef.h>
+#include <security/pam_appl.h>
+static int conv(int n, const struct pam_message **m,
+                struct pam_response **r, void *d)
+{ return n + (m != NULL) + (r != NULL) + (d != NULL); }
+      ]], [[
+struct pam_conv c;
+c.conv = conv;
+c.appdata_ptr = NULL;
+return c.appdata_ptr != NULL;
+      ]])], [sasl_cv_pam_conv_const=yes], [sasl_cv_pam_conv_const=no])
+    ac_c_werror_flag=$cmu_saved_werror])
+  if test "$sasl_cv_pam_conv_const" = yes; then
+    AC_DEFINE(PAM_CONV_CONST, [const],
+      [Define to const if the PAM conversation function takes const messages])
+  else
+    AC_DEFINE(PAM_CONV_CONST, [],
+      [Define to const if the PAM conversation function takes const messages])
+  fi
 fi
 AC_SUBST(LIB_PAM)
 
@@ -1306,7 +1333,28 @@ char pwdata[512];
 			[Define if your getpwnam_r()/getspnam_r()
 			functions take 5 arguments])],[AC_MSG_RESULT(no)
 	])
+
+	dnl Solaris has a POSIX getpwnam_r() but only a 4-argument getspnam_r().
+	AC_MSG_CHECKING(if getspnam_r takes 5 arguments)
+	AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+#include <shadow.h>
+		]], [[
+struct spwd *sp;
+struct spwd spbuf;
+char spdata[512];
+(void) getspnam_r("bin", &spbuf, spdata, sizeof(spdata), &sp);
+		]])],[AC_MSG_RESULT(yes)
+		 AC_DEFINE(GETSPNAM_R_5ARG, 1,
+			[Define if your getspnam_r() function takes 5 arguments])],
+		[AC_MSG_RESULT(no)
+	])
 fi
+
+dnl crypt_r() is glibc's; elsewhere (Solaris) crypt() is thread-safe.
+cmu_saved_LIBS=$LIBS
+LIBS="$LIBS $LIB_CRYPT"
+AC_CHECK_FUNCS(crypt_r)
+LIBS=$cmu_saved_LIBS
 
 if test $enable_cmulocal = yes; then
     AC_MSG_WARN(enabling CMU local kludges)

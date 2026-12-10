@@ -48,6 +48,29 @@ mathjax_path = 'https://cdn.mathjax.org/mathjax/latest/MathJax.js'
 
 todo_include_todos = False
 
+# Types that function signatures name but no page declares with c:type.
+# Without these, -n (nitpicky) warns about each, and CI builds with -W.
+nitpick_ignore = [('c:identifier', t) for t in (
+    'iovec',
+    'sasl_callback_t',
+    'sasl_calloc_t',
+    'sasl_client_plug_t',
+    'sasl_free_t',
+    'sasl_interact_t',
+    'sasl_malloc_t',
+    'sasl_mutex_alloc_t',
+    'sasl_mutex_free_t',
+    'sasl_mutex_lock_t',
+    'sasl_mutex_unlock_t',
+    'sasl_realloc_t',
+    'sasl_secret_t',
+    'sasl_server_plug_t',
+    'sasl_utils_t',
+    'sasl_verify_type_t',
+    'sasl_auxprop_init_t',
+    'sasl_canonuser_init_t',
+)]
+
 locale_dirs = [ 'locale/' ]
 gettext_compact = False
 

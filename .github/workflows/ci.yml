@@ -12,6 +12,10 @@ permissions:
 # -Wall -W for GCC and Clang; these flags are on top of that.
 env:
   WARNING_CFLAGS: -g -O2 -Wextra -Wwrite-strings -Wformat=2
+  # Sphinx warnings fail the docs build here, as compiler warnings do.  The
+  # Makefile's default leaves -W out, so a newer Sphinx can't break a build
+  # from a release tarball.
+  SPHINX_OPTS: -d docsrc/.doctrees -n -q -W --keep-going
 
 jobs:
   # Which kind of change this is.  A pull request that only changes the
@@ -76,7 +80,7 @@ jobs:
           ./configure
 
       - name: make dist
-        run: make dist
+        run: make dist SPHINX_OPTS="$SPHINX_OPTS"
 
   check:
     name: ${{ matrix.title }}
@@ -184,7 +188,7 @@ jobs:
       # make dist builds the HTML documentation, hence Sphinx and Pod::POM.
       - name: Distcheck
         run: |
-          make distcheck CHECKARGS=--no-skip \
+          make distcheck CHECKARGS=--no-skip SPHINX_OPTS="$SPHINX_OPTS" \
             DISTCHECK_CONFIGURE_FLAGS="--with-dblib=lmdb --with-icu --enable-auth-sasldb --enable-sql --with-mysql --without-pgsql --without-sqlite --without-sqlite3 --enable-werror CFLAGS='$WARNING_CFLAGS'"
 
       # distcheck builds and tests in cyrus-sasl-*/_build/sub, and leaves it

@@ -143,7 +143,7 @@ GSSAPI
    %p PID process ID of the executing process
    %% a literal %
 
-   Note that not all formatting options may not be available for all target
+   Note that not all formatting options may be available for all target
    environments. See the log files for indications in run-time. If this
    option can not be parsed correctly credentials cache will fall-back to
    the contents of the KRB5CCNAME environment variable, if it is set.

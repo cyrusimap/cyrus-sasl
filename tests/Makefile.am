@@ -83,6 +83,11 @@ t_oldplug_LDADD = $(COMMON_LDADD)
 t_connerr_SOURCES = t_connerr.c
 t_connerr_LDADD = $(COMMON_LDADD)
 
+t_oauthbearer_SOURCES = t_oauthbearer.c
+t_oauthbearer_CPPFLAGS = $(AM_CPPFLAGS) \
+	-DT_BUILD_PLUGINDIR='"$(abs_top_builddir)/plugins/.libs"'
+t_oauthbearer_LDADD = $(COMMON_LDADD)
+
 check_PROGRAMS = t_crypto \
 	t_gssapi_cli \
 	t_gssapi_srv \
@@ -96,6 +101,7 @@ check_PROGRAMS = t_crypto \
 	t_checkpass \
 	t_syslog \
 	t_plugdir \
+	t_oauthbearer \
 	$(NULL)
 
 t_format_SOURCES = t_format.c
@@ -116,7 +122,7 @@ t_plugdir_LDADD = $(COMMON_LDADD)
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto t_oldplug t_connerr t_format t_setpass t_checkpass t_syslog
+TESTS = t_crypto t_oldplug t_connerr t_format t_setpass t_checkpass t_syslog t_oauthbearer
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

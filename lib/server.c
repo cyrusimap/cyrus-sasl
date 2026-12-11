@@ -786,9 +786,15 @@ static int parse_mechlist_file(const char *mechlistfile)
 
     r = SASL_OK;
     while (fgets(buf, sizeof(buf), f) != NULL) {
-	mechanism_t *n = sasl_ALLOC(sizeof(mechanism_t));
+	mechanism_t *n;
 	sasl_server_plug_t *nplug;
 
+	/* skip a blank line */
+	ptr = buf;
+	while (isspace((int) (unsigned char) *ptr)) ptr++;
+	if (*ptr == '\0') continue;
+
+	n = sasl_ALLOC(sizeof(mechanism_t));
 	if (n == NULL) { r = SASL_NOMEM; break; }
 	n->m.version = SASL_SERVER_PLUG_VERSION;
 	n->m.condition = SASL_CONTINUE;
@@ -812,6 +818,10 @@ static int parse_mechlist_file(const char *mechlistfile)
 	/* grab security flags */
 	while (*ptr != '\n') {
 	    struct secflag_map_s *map;
+
+	    /* the line may end in white space, or without a newline */
+	    while (*ptr != '\n' && isspace((int) (unsigned char) *ptr)) ptr++;
+	    if (*ptr == '\n' || *ptr == '\0') break;
 
 	    /* read security flag */
 	    t = grab_field(ptr, &ptr);

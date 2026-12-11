@@ -1,0 +1,45 @@
+name: SQL plugin
+
+# The SQL auxprop plugin against a real MySQL server.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'plugins/sql.c'
+      - 'tests/sql/**'
+      - '.github/workflows/sql.yml'
+  pull_request:
+    paths:
+      - 'plugins/sql.c'
+      - 'tests/sql/**'
+      - '.github/workflows/sql.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sql-mysql:
+    name: SQL plugin vs MySQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool pkg-config make gcc \
+            libssl-dev default-libmysqlclient-dev
+
+      # The runner image has MySQL installed but stopped; root's
+      # password is "root".
+      - name: Start MySQL
+        run: sudo systemctl start mysql.service
+
+      - name: Test
+        env:
+          CONFIGURE_FLAGS: --enable-werror
+          CFLAGS: -g -O2 -Wextra -Wwrite-strings -Wformat=2
+        run: tests/sql/run.sh

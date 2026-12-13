@@ -11,7 +11,12 @@
  * A line with a plugin file but no mechanism name is skipped: it must not
  * add a mechanism with an empty name.
  *
- * Usage: t_mechlist [trailing|blank|noeol|unknown|noname|all]
+ * The library reads a line into a buffer of 1024 bytes.  A longer line is
+ * skipped whole; read in parts, it gave an entry without its last fields
+ * and a second entry made of them.  A line of exactly 1023 characters
+ * still fits.
+ *
+ * Usage: t_mechlist [trailing|blank|noeol|unknown|noname|toolong|fits|all]
  * (a single process does one case: the mechanism list of the library is
  * left in place at the end, not freed).  With no argument, as in
  * "make check", every case runs, each in a child process of its own.
@@ -45,39 +50,52 @@ int main(void)
 
 struct testcase {
     const char *name;
-    const char *text;           /* the file */
+    const char *text;           /* the file starts with this, */
+    size_t pad;                 /* then this many spaces, */
+    const char *tail;           /* then this, if not NULL */
     const char *mechs[3];       /* what the library must list, besides EXTERNAL */
 };
 
 static const struct testcase cases[] = {
     { "trailing",
       "one.so TEST-ONE 56 noplaintext \n"
-      "two.so TEST-TWO 0 noplaintext noanonymous\t \n",
+      "two.so TEST-TWO 0 noplaintext noanonymous\t \n", 0, NULL,
       { "TEST-ONE", "TEST-TWO", NULL } },
     { "blank",
       "one.so TEST-ONE 56\n"
       "\n"
       "  \t \n"
-      "two.so TEST-TWO 0 noplaintext\n",
+      "two.so TEST-TWO 0 noplaintext\n", 0, NULL,
       { "TEST-ONE", "TEST-TWO", NULL } },
     { "noeol",
       "one.so TEST-ONE 56 noplaintext\n"
-      "two.so TEST-TWO 0 noplaintext noanonymous",
+      "two.so TEST-TWO 0 noplaintext noanonymous", 0, NULL,
       { "TEST-ONE", "TEST-TWO", NULL } },
     { "unknown",
-      "one.so TEST-ONE 56 bogus noplaintext\n",
+      "one.so TEST-ONE 56 bogus noplaintext\n", 0, NULL,
       { "TEST-ONE", NULL, NULL } },
     { "noname",
       "one.so\n"
       "two.so \t\n"
-      "three.so TEST-THREE 112 noplaintext\n",
+      "three.so TEST-THREE 112 noplaintext\n", 0, NULL,
       { "TEST-THREE", NULL, NULL } },
+    /* 18 + 1100 + 24 = 1142 characters: read in parts, this listed
+       TEST-ONE and a mechanism named "noanonymous" */
+    { "toolong",
+      "one.so TEST-ONE 56", 1100, " noplaintext noanonymous\n"
+      "two.so TEST-TWO 0 noplaintext\n",
+      { "TEST-TWO", NULL, NULL } },
+    /* 18 + 993 + 12 = 1023 characters */
+    { "fits",
+      "one.so TEST-ONE 56", 993, " noplaintext\n"
+      "two.so TEST-TWO 0 noplaintext\n",
+      { "TEST-ONE", "TEST-TWO", NULL } },
     { "all",
       "one.so TEST-ONE 56 noplaintext \n"
       "\n"
       "two.so TEST-TWO 0 noplaintext\n"
       "  \n"
-      "three.so TEST-THREE 112 noplaintext noanonymous",
+      "three.so TEST-THREE 112 noplaintext noanonymous", 0, NULL,
       { "TEST-ONE", "TEST-TWO", "TEST-THREE" } },
 };
 
@@ -130,14 +148,27 @@ static int listed(const char *mech)
     return 0;
 }
 
+/* 1 if the file of the case is written */
+static int write_list(const struct testcase *tc)
+{
+    FILE *f = fopen(LISTFILE, "wb");
+    size_t i;
+    int ok;
+
+    if (!f) return 0;
+    ok = fputs(tc->text, f) != EOF;
+    for (i = 0; ok && i < tc->pad; i++) ok = fputc(' ', f) != EOF;
+    if (ok && tc->tail) ok = fputs(tc->tail, f) != EOF;
+    if (fclose(f) == EOF) ok = 0;
+    return ok;
+}
+
 static int run(const struct testcase *tc)
 {
-    FILE *f;
     int expected = 0, count = 0, failed = 0, r, i;
     const char **list;
 
-    f = fopen(LISTFILE, "wb");
-    if (!f || fputs(tc->text, f) == EOF || fclose(f) == EOF) {
+    if (!write_list(tc)) {
         printf("FAIL: %s: can't write %s\n", tc->name, LISTFILE);
         return 1;
     }

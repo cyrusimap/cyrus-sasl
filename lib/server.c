@@ -788,6 +788,22 @@ static int parse_mechlist_file(const char *mechlistfile)
     while (fgets(buf, sizeof(buf), f) != NULL) {
 	mechanism_t *n;
 	sasl_server_plug_t *nplug;
+	size_t len = strlen(buf);
+
+	/* A line longer than buf is skipped whole: read in parts, it would
+	   give one entry without its last fields and one made of them.
+	   A line of exactly sizeof(buf) - 1 characters still fits. */
+	if (len == sizeof(buf) - 1 && buf[len - 1] != '\n') {
+	    int c = fgetc(f);
+
+	    if (c != '\n' && c != EOF) {
+		_sasl_log(NULL, SASL_LOG_ERR,
+			  "%s: line longer than %u characters, skipped",
+			  mechlistfile, (unsigned) (sizeof(buf) - 1));
+		while (c != '\n' && c != EOF) c = fgetc(f);
+		continue;
+	    }
+	}
 
 	/* skip a blank line */
 	ptr = buf;

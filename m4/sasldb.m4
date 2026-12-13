@@ -6,8 +6,8 @@ dnl Figure out what database type we're using
 AC_DEFUN([SASL_DB_CHECK], [
 cmu_save_LIBS="$LIBS"
 AC_ARG_WITH(dblib,
-  [AC_HELP_STRING([--with-dblib={gdbm|lmdb|ndbm|none|auto_detect}],
-  [set the DB library to use [[lmdb]]])],
+  AS_HELP_STRING([--with-dblib={gdbm|lmdb|ndbm|none|auto_detect}],
+  [set the DB library to use (default: auto_detect, which tries lmdb, ndbm, then gdbm)]),
   dblib=$withval,
   dblib=auto_detect)
 
@@ -15,7 +15,7 @@ SASL_DB_LIB=""
 
 case "$dblib" in
   gdbm)
-	AC_ARG_WITH(gdbm,[  --with-gdbm=PATH        use gdbm from PATH],
+	AC_ARG_WITH(gdbm, AS_HELP_STRING([--with-gdbm=PATH], [use gdbm from PATH]),
                     with_gdbm="${withval}")
 
         case "$with_gdbm" in
@@ -143,7 +143,7 @@ AC_SUBST(SASL_DB_LIB)
 
 dnl Figure out what database path we're using
 AC_DEFUN([SASL_DB_PATH_CHECK], [
-AC_ARG_WITH(dbpath, [  --with-dbpath=PATH      set the DB path to use [/etc/sasldb2] ],
+AC_ARG_WITH(dbpath, AS_HELP_STRING([--with-dbpath=PATH], [put the sasldb database at PATH (default: /etc/sasldb2)]),
   dbpath=$withval,
   dbpath=/etc/sasldb2)
 AC_MSG_CHECKING(DB path to use)

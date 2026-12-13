@@ -7,14 +7,14 @@ AC_DEFUN([SASL_GSSAPI_CHK],
 [AC_REQUIRE([SASL2_CRYPT_CHK])
 AC_REQUIRE([CMU_SOCKETS])
 AC_ARG_ENABLE([gssapi],
-              [AS_HELP_STRING([--enable-gssapi=DIR],
-                              [use the GSS library in DIR; --disable-gssapi
-                               builds without GSSAPI (default: enabled)])],
+              AS_HELP_STRING([--enable-gssapi=DIR],
+                             [use the GSS library in DIR; --disable-gssapi
+                              builds without GSSAPI (default: enabled)]),
               [gssapi=$enableval],
               [gssapi=yes])
 AC_ARG_WITH([gss_impl],
-            [AC_HELP_STRING([--with-gss_impl={heimdal|mit|cybersafe|seam|auto}],
-                            [choose specific GSSAPI implementation [[auto]]])],
+            AS_HELP_STRING([--with-gss_impl={heimdal|mit|cybersafe|seam|auto}],
+                           [choose specific GSSAPI implementation (default: auto)]),
             [gss_impl=$withval],
             [gss_impl=auto])
 
@@ -402,13 +402,13 @@ AC_DEFUN([CMU_SASL2],
 [AC_REQUIRE([SASL_GSSAPI_CHK])
 
 AC_ARG_WITH(sasl,
-            [AC_HELP_STRING([--with-sasl=DIR],[Compile with libsasl2 in <DIR>])],
+            AS_HELP_STRING([--with-sasl=DIR],[Compile with libsasl2 in <DIR>]),
             with_sasl="$withval",
             with_sasl="yes")
 
 AC_ARG_WITH(staticsasl,
-            [AC_HELP_STRING([--with-staticsasl=DIR],
-                            [Compile with statically linked libsasl2 in <DIR>])],
+            AS_HELP_STRING([--with-staticsasl=DIR],
+                           [Compile with statically linked libsasl2 in <DIR>]),
             [with_staticsasl="$withval";
              if test $with_staticsasl != "no"; then
                using_static_sasl="static"

@@ -8,9 +8,13 @@
  * The option is read by the shared library only.  Where the library
  * never asks for it, the test is skipped.
  *
- * Usage: t_mechlist [trailing|blank|noeol|unknown|all]
+ * A line with a plugin file but no mechanism name is skipped: it must not
+ * add a mechanism with an empty name.
+ *
+ * Usage: t_mechlist [trailing|blank|noeol|unknown|noname|all]
  * (a single process does one case: the mechanism list of the library is
- * left in place at the end, not freed)
+ * left in place at the end, not freed).  With no argument, as in
+ * "make check", every case runs, each in a child process of its own.
  *
  * Exit status: 0 on success, 1 on failure, 77 when skipped.
  */
@@ -34,6 +38,8 @@ int main(void)
 
 #include <signal.h>
 #include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 #define LISTFILE "t_mechlist.list"
 
@@ -61,6 +67,11 @@ static const struct testcase cases[] = {
     { "unknown",
       "one.so TEST-ONE 56 bogus noplaintext\n",
       { "TEST-ONE", NULL, NULL } },
+    { "noname",
+      "one.so\n"
+      "two.so \t\n"
+      "three.so TEST-THREE 112 noplaintext\n",
+      { "TEST-THREE", NULL, NULL } },
     { "all",
       "one.so TEST-ONE 56 noplaintext \n"
       "\n"
@@ -156,7 +167,14 @@ static int run(const struct testcase *tc)
     }
     /* EXTERNAL is always there */
     list = sasl_global_listmech();
-    while (list && list[count]) count++;
+    while (list && list[count]) {
+        if (list[count][0] == '\0') {
+            printf("FAIL: %s: a mechanism with an empty name is listed\n",
+                   tc->name);
+            failed = 1;
+        }
+        count++;
+    }
     if (count != expected + 1) {
         printf("FAIL: %s: %d mechanisms listed, want %d\n", tc->name, count,
                expected + 1);
@@ -166,11 +184,45 @@ static int run(const struct testcase *tc)
     return failed;
 }
 
+/* Every case, each in a child process: 1 if one fails, 77 if all skip */
+static int run_all(void)
+{
+    size_t i, n = sizeof(cases) / sizeof(cases[0]);
+    int failed = 0, skipped = 0, status, r;
+    pid_t pid;
+
+    for (i = 0; i < n; i++) {
+        fflush(stdout);
+        pid = fork();
+        if (pid < 0) {
+            printf("FAIL: %s: fork failed\n", cases[i].name);
+            return 1;
+        }
+        if (pid == 0) {
+            r = run(&cases[i]);
+            fflush(stdout);
+            _exit(r);
+        }
+        if (waitpid(pid, &status, 0) != pid || !WIFEXITED(status)) {
+            printf("FAIL: %s: the test process did not exit\n", cases[i].name);
+            failed = 1;
+        } else if (WEXITSTATUS(status) == 77) {
+            skipped++;
+        } else if (WEXITSTATUS(status) != 0) {
+            failed = 1;
+        }
+    }
+    if (failed) return 1;
+    return skipped == (int) n ? 77 : 0;
+}
+
 int main(int argc, char **argv)
 {
-    const char *name = argc > 1 ? argv[1] : "all";
+    const char *name;
     size_t i;
 
+    if (argc < 2) return run_all();
+    name = argv[1];
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         if (!strcmp(cases[i].name, name)) return run(&cases[i]);
     }

@@ -68,12 +68,12 @@ AM_INIT_AUTOMAKE([1.11 tar-ustar dist-bzip2 foreign -Wno-portability subdir-obje
 DIRS=""
 
 AC_ARG_ENABLE(cmulocal,
-              [AS_HELP_STRING([--enable-cmulocal],[enable local mods for CMU [[no]]])],
+              AS_HELP_STRING([--enable-cmulocal],[enable local mods for CMU]),
               [],
               enable_cmulocal=no)
 
 AC_ARG_ENABLE(sample,
-              [AS_HELP_STRING([--disable-sample],[don't compile the sample code])],
+              AS_HELP_STRING([--disable-sample],[don't compile the sample code]),
               [],
               enable_sample=yes)
 
@@ -87,7 +87,7 @@ AC_PROG_INSTALL
 AC_USE_SYSTEM_EXTENSIONS
 
 AC_ARG_WITH(threads,
-            [AS_HELP_STRING([--with-threads={auto|pthread|nt|no}], [With built-in threading support])],
+            AS_HELP_STRING([--with-threads=auto|pthread|nt|no], [threading support to build with (default: auto)]),
             [],
             with_threads=auto)
 
@@ -124,7 +124,7 @@ dnl check for -R, etc. switch
 CMU_GUESS_RUNPATH_SWITCH
 
 dnl xxx compatibility
-AC_ARG_WITH(staticsasl)
+AC_ARG_WITH(staticsasl, AS_HELP_STRING([--with-staticsasl], [obsolete; use --enable-static]))
 if test "$with_staticsasl" = yes; then
 	enable_shared=yes
 	enable_static=yes
@@ -150,7 +150,7 @@ fi
 AC_SUBST(SASL_STATIC_LIB)
 SASL_STATIC_LIBS=
 
-AC_ARG_ENABLE(staticdlopen, [AS_HELP_STRING([--enable-staticdlopen], [try dynamic plugins when libsasl is static])],
+AC_ARG_ENABLE(staticdlopen, AS_HELP_STRING([--enable-staticdlopen], [try dynamic plugins when libsasl is static]),
                 enable_staticdlopen=$enableval,
                 enable_staticdlopen=no)
 
@@ -165,9 +165,9 @@ fi
 dnl Sanitizers, for testing: run "make check" to have the conformance
 dnl suite report any memory or undefined-behavior error as a failure.
 AC_ARG_ENABLE(sanitizers,
-  [AS_HELP_STRING([--enable-sanitizers@<:@=LIST@:>@],
+  AS_HELP_STRING([--enable-sanitizers@<:@=LIST@:>@],
     [build with the comma-separated -fsanitize LIST, for testing
-     (default LIST: address,undefined) [no]])],
+     (default LIST: address,undefined)]),
   enable_sanitizers=$enableval,
   enable_sanitizers=no)
 
@@ -190,16 +190,16 @@ dnl -Werror is added to CFLAGS only after every check has run: under
 dnl -Werror, harmless warnings in autoconf's test programs would make
 dnl checks fail and silently change what gets built.
 AC_ARG_ENABLE(werror,
-  [AS_HELP_STRING([--enable-werror],
-    [treat compiler warnings as errors (for developers and CI) [no]])],
+  AS_HELP_STRING([--enable-werror],
+    [treat compiler warnings as errors (for developers and CI)]),
   enable_werror=$enableval,
   enable_werror=no)
 
-AC_ARG_WITH(purecov,[  --with-purecov          link with purecov])
+AC_ARG_WITH(purecov, AS_HELP_STRING([--with-purecov], [link with purecov]))
 if test "$with_purecov" = yes; then
   AC_CHECK_PROGS(PURECOV, purecov)
 fi
-AC_ARG_WITH(purify,[  --with-purify           link with purify])
+AC_ARG_WITH(purify, AS_HELP_STRING([--with-purify], [link with purify]))
 if test "$with_purify" = yes; then
   AC_CHECK_PROGS(PURIFY, purify)
 fi
@@ -213,7 +213,7 @@ dnl we extracted this to config/sasldb.m4
 SASL_DB_PATH_CHECK()
 SASL_DB_CHECK()
 
-AC_ARG_ENABLE(keep_db_open, [AS_HELP_STRING([--enable-keep-db-open], [keep the sasldb handle open, for performance])],
+AC_ARG_ENABLE(keep_db_open, AS_HELP_STRING([--enable-keep-db-open], [keep the sasldb handle open, for performance]),
                 keep_db_open=$enableval,
                 keep_db_open=no)
 
@@ -233,7 +233,7 @@ AC_SUBST(SASL_DL_LIB)
 
 dnl /dev/random ?
 
-AC_ARG_WITH(devrandom, [  --with-devrandom=PATH   set the path to pseudo random number generator [[/dev/urandom]] ],
+AC_ARG_WITH(devrandom, AS_HELP_STRING([--with-devrandom=PATH], [read random numbers from PATH (default: /dev/urandom)]),
   devrandom=$withval,
   devrandom=/dev/urandom)
 AC_MSG_CHECKING(PRNG to use)
@@ -284,7 +284,7 @@ fi
 dnl See if we can provide a default logging function...
 AC_CHECK_FUNCS(syslog)
 
-AC_ARG_WITH(saslauthd, [  --with-saslauthd=DIR    enable use of the saslauth daemon using state dir DIR ],
+AC_ARG_WITH(saslauthd, AS_HELP_STRING([--with-saslauthd=DIR], [use the saslauthd daemon with state directory DIR (default: /var/state/saslauthd); --without-saslauthd builds without it]),
 		with_saslauthd=$withval,
 		with_saslauthd=yes)
 if test "$with_saslauthd" != no; then
@@ -299,7 +299,7 @@ AM_CONDITIONAL(SASLAUTHD, test "$with_saslauthd" != no)
 AC_MSG_CHECKING(if I should include saslauthd)
 AC_MSG_RESULT($with_saslauthd)
 
-AC_ARG_WITH(authdaemond, [  --with-authdaemond=PATH enable use of authdaemon with default socket=PATH [[yes]] ],
+AC_ARG_WITH(authdaemond, AS_HELP_STRING([--with-authdaemond=PATH], [use the Courier authdaemond with its socket at PATH; --without-authdaemond builds without it (default: enabled)]),
 		with_authdaemon=$withval,
 		with_authdaemon=yes)
 if test "$with_authdaemon" != no; then
@@ -314,7 +314,7 @@ AC_MSG_CHECKING(to include Courier authdaemond support)
 AC_MSG_RESULT($with_authdaemon)
 
 AC_ARG_WITH(pwcheck,
-[  --with-pwcheck=DIR     enable deprecated pwcheck daemon using statedir DIR ],
+  AS_HELP_STRING([--with-pwcheck=DIR], [use the deprecated pwcheck daemon with state directory DIR (default: /var/pwcheck)]),
 	with_pwcheck=$withval,
 	with_pwcheck=no)
 if test "$with_pwcheck" != no; then
@@ -330,7 +330,7 @@ AM_CONDITIONAL(PWCHECK, test "$with_pwcheck" != no)
 AC_MSG_CHECKING(if I should include pwcheck)
 AC_MSG_RESULT($with_pwcheck)
 
-AC_ARG_WITH(ipctype, [  --with-ipctype={unix,doors}    use ipctype [[unix]] ],
+AC_ARG_WITH(ipctype, AS_HELP_STRING([--with-ipctype=unix|doors], [IPC for saslauthd (default: unix)]),
        with_ipctype=$withval,
        with_ipctype="unix")
 IPCTYPE=$with_ipctype
@@ -342,7 +342,7 @@ if test "$with_ipctype" = "doors"; then
 fi
 AC_SUBST(LIB_DOOR)
 
-AC_ARG_ENABLE(alwaystrue, [AS_HELP_STRING([--enable-alwaystrue], [enable the alwaystrue password verifier (discouraged)])],
+AC_ARG_ENABLE(alwaystrue, AS_HELP_STRING([--enable-alwaystrue], [enable the alwaystrue password verifier (discouraged)]),
 		enable_alwaystrue=$enableval,
 		enable_alwaystrue=no)
 if test "$enable_alwaystrue" = yes; then
@@ -352,7 +352,7 @@ AC_MSG_CHECKING(if I should include the alwaystrue verifier)
 AC_MSG_RESULT($enable_alwaystrue)
 
 dnl sasl_checkapop support
-AC_ARG_ENABLE(checkapop, [AS_HELP_STRING([--disable-checkapop], [disable sasl_checkapop])],
+AC_ARG_ENABLE(checkapop, AS_HELP_STRING([--disable-checkapop], [disable sasl_checkapop]),
   checkapop=$enableval,
   checkapop=yes)
 
@@ -365,8 +365,8 @@ else
 fi
 
 AC_ARG_WITH(crypto,
-  [AS_HELP_STRING([--with-crypto=openssl|callbacks|cng],
-                  [cryptographic backend (default: openssl)])],
+  AS_HELP_STRING([--with-crypto=openssl|callbacks|cng],
+                 [cryptographic backend (default: openssl)]),
   [], [with_crypto=openssl])
 AS_CASE([$with_crypto],
   [openssl], [
@@ -414,7 +414,7 @@ AM_CONDITIONAL([HAVE_OPENSSL], [test "$with_crypto" = openssl])
 AM_CONDITIONAL([HAVE_CNG], [test "$with_crypto" = cng])
 
 dnl SCRAM
-AC_ARG_ENABLE(scram, [AS_HELP_STRING([--disable-scram], [disable SCRAM authentication])],
+AC_ARG_ENABLE(scram, AS_HELP_STRING([--disable-scram], [disable SCRAM authentication]),
   scram=$enableval,
   scram=yes)
 
@@ -516,7 +516,7 @@ if test "$gssapi" != "no"; then
   fi
 
   AC_MSG_CHECKING(to use mutexes aroung GSS calls)
-  AC_ARG_ENABLE(gss_mutexes, [AS_HELP_STRING([--enable-gss-mutexes], [use mutexes around calls to the GSS library (default: yes with MIT Kerberos)])],
+  AC_ARG_ENABLE(gss_mutexes, AS_HELP_STRING([--enable-gss-mutexes], [use mutexes around calls to the GSS library (default: yes with MIT Kerberos)]),
                 use_gss_mutexes=$enableval,
                 use_gss_mutexes=$mutex_default)
   if test $use_gss_mutexes = "yes"; then
@@ -525,7 +525,7 @@ if test "$gssapi" != "no"; then
   AC_MSG_RESULT($use_gss_mutexes)
 
   AC_MSG_CHECKING(to use GSS delgation with ccache store)
-  AC_ARG_ENABLE(gss_ccache, [AS_HELP_STRING([--enable-gss-ccache], [allow delegation of cached credentials (default: yes if the GSS library has gss_store_cred_into)])],
+  AC_ARG_ENABLE(gss_ccache, AS_HELP_STRING([--enable-gss-ccache], [allow delegation of cached credentials (default: yes if the GSS library has gss_store_cred_into)]),
                 use_gss_ccache=$enableval,
                 use_gss_ccache=$ccache_default)
 
@@ -535,7 +535,7 @@ if test "$gssapi" != "no"; then
   AC_MSG_RESULT($use_gss_ccache)
 
   AC_MSG_CHECKING(to use GSS service keytab loading with gss_acquire_cred_from)
-  AC_ARG_ENABLE(gss_load_from, [AS_HELP_STRING([--enable-gss-load-from], [load keytabs in a GSSProxy-friendly way (default: yes if the GSS library has gss_acquire_cred_from)])],
+  AC_ARG_ENABLE(gss_load_from, AS_HELP_STRING([--enable-gss-load-from], [load keytabs in a GSSProxy-friendly way (default: yes if the GSS library has gss_acquire_cred_from)]),
                 use_gss_load_from=$enableval,
                 use_gss_load_from=$load_from_default)
 
@@ -547,7 +547,7 @@ fi
 
 SASL2_CRYPT_CHK
 
-AC_ARG_ENABLE(sia, [AS_HELP_STRING([--enable-sia], [enable SIA authentication])],
+AC_ARG_ENABLE(sia, AS_HELP_STRING([--enable-sia], [enable SIA authentication]),
   sia=$enableval,
   sia=no)
 LIB_SIA=""
@@ -561,7 +561,7 @@ if test "$sia" != no; then
 fi
 AC_SUBST(LIB_SIA)
 
-AC_ARG_ENABLE(auth-sasldb, [AS_HELP_STRING([--enable-auth-sasldb], [enable the experimental saslauthd sasldb module])],
+AC_ARG_ENABLE(auth-sasldb, AS_HELP_STRING([--enable-auth-sasldb], [enable the experimental saslauthd sasldb module]),
   authsasldb=$enableval,
   authsasldb=no)
 if test "$authsasldb" != no; then
@@ -571,14 +571,14 @@ if test "$authsasldb" != no; then
 fi
 AM_CONDITIONAL(AUTH_SASLDB, test "$authsasldb" != no)
 
-AC_ARG_ENABLE(httpform, [AS_HELP_STRING([--enable-httpform], [enable HTTP form authentication])],
+AC_ARG_ENABLE(httpform, AS_HELP_STRING([--enable-httpform], [enable HTTP form authentication]),
   httpform=$enableval,
   httpform=no)
 if test "$httpform" != no; then
   AC_DEFINE(HAVE_HTTPFORM,[],[Include HTTP form Support])
 fi
 
-AC_ARG_WITH(pam, AS_HELP_STRING([--with-pam=DIR],[use PAM (rooted in DIR) [yes]]),,
+AC_ARG_WITH(pam, AS_HELP_STRING([--with-pam=DIR],[use PAM from DIR; --without-pam builds without it (default: enabled)]),,
 	with_pam=yes)
 if test "$with_pam" != no; then
   if test -d $with_pam; then
@@ -633,7 +633,7 @@ dnl PLAIN
 SASL_PLAIN_CHK
 
 dnl ANONYMOUS
-AC_ARG_ENABLE(anon, [AS_HELP_STRING([--disable-anon], [disable ANONYMOUS authentication])],
+AC_ARG_ENABLE(anon, AS_HELP_STRING([--disable-anon], [disable ANONYMOUS authentication]),
   anon=$enableval,
   anon=yes)
 
@@ -652,12 +652,12 @@ fi
 
 dnl OPAQUE: experimental, so it's only built when asked for
 AC_ARG_WITH(opaque, AS_HELP_STRING([--with-opaque],
-    [build the experimental OPAQUE mechanism, with libopaque or libsodium [no]]),
+    [build the experimental OPAQUE mechanism, with libopaque or libsodium]),
   opaque=$withval,
   opaque=no)
 
 dnl --enable-opaque used to turn it on, and was the default
-AC_ARG_ENABLE(opaque, [], [
+AC_ARG_ENABLE(opaque, AS_HELP_STRING([--enable-opaque], [obsolete; use --with-opaque]), [
   AC_MSG_WARN([--enable-opaque is obsolete; use --with-opaque])
   opaque=$enableval])
 
@@ -709,7 +709,7 @@ else
 fi
 
 AC_MSG_CHECKING(to include LDAP support)
-AC_ARG_WITH(ldap, [  --with-ldap=DIR         use LDAP (in DIR) for saslauthd [no] ],
+AC_ARG_WITH(ldap, AS_HELP_STRING([--with-ldap=DIR], [use LDAP from DIR for saslauthd]),
 	with_ldap=$withval,
 	with_ldap=no)
 AC_MSG_RESULT($with_ldap)
@@ -736,7 +736,7 @@ dnl
 dnl doesn't require mysql or postgres if --disable-sql is chosen
 dnl requires at least one (but not both) if --enable-sql is chosen
 
-AC_ARG_ENABLE(sql, [AS_HELP_STRING([--enable-sql], [enable the SQL auxprop plugin])],
+AC_ARG_ENABLE(sql, AS_HELP_STRING([--enable-sql], [enable the SQL auxprop plugin]),
   sql=$enableval,
   sql=no)
 
@@ -754,7 +754,7 @@ else
 fi
 
 dnl MySQL
-AC_ARG_WITH(mysql,  [  --with-mysql=PATH       use MySQL from PATH ],
+AC_ARG_WITH(mysql, AS_HELP_STRING([--with-mysql=PATH], [use MySQL from PATH]),
   with_mysql=$withval,
   with_mysql=$sql)
 
@@ -856,7 +856,7 @@ fi
 AC_SUBST(LIB_MYSQL)
 
 dnl PgSQL
-AC_ARG_WITH(pgsql,  [  --with-pgsql=PATH       use PostgreSQL from PATH ],
+AC_ARG_WITH(pgsql, AS_HELP_STRING([--with-pgsql=PATH], [use PostgreSQL from PATH]),
   with_pgsql=$withval,
   with_pgsql=$sql)
 
@@ -933,7 +933,7 @@ esac
 AC_SUBST(LIB_PGSQL)
 
 dnl SQLite
-AC_ARG_WITH(sqlite,  [  --with-sqlite=PATH       use SQLite from PATH ],
+AC_ARG_WITH(sqlite, AS_HELP_STRING([--with-sqlite=PATH], [use SQLite from PATH]),
   with_sqlite=$withval,
   with_sqlite=$sql)
 
@@ -985,7 +985,7 @@ esac
 AC_SUBST(LIB_SQLITE)
 
 dnl SQLite3
-AC_ARG_WITH(sqlite3,  [  --with-sqlite3=PATH       use SQLite3 from PATH ],
+AC_ARG_WITH(sqlite3, AS_HELP_STRING([--with-sqlite3=PATH], [use SQLite3 from PATH]),
   with_sqlite3=$withval,
   with_sqlite3=$sql)
 
@@ -1050,7 +1050,7 @@ fi
 AM_CONDITIONAL(SASL_SHARED, test "$enable_shared" = yes)
 
 dnl LDAPDB
-AC_ARG_ENABLE(ldapdb, [AS_HELP_STRING([--enable-ldapdb], [enable the LDAPDB plugin])],
+AC_ARG_ENABLE(ldapdb, AS_HELP_STRING([--enable-ldapdb], [enable the LDAPDB plugin]),
   ldapdb=$enableval,
   ldapdb=no)
 AC_MSG_CHECKING(LDAPDB)
@@ -1113,14 +1113,12 @@ AC_SUBST(SASL_STATIC_SRCS)
 AC_SUBST(SASL_STATIC_OBJS)
 AC_SUBST(SASL_STATIC_LIBS)
 
-AC_ARG_WITH(plugindir, [  --with-plugindir=DIR    set the directory where plugins will
-                          be found [[LIBDIR/sasl2]] ],
+AC_ARG_WITH(plugindir, AS_HELP_STRING([--with-plugindir=DIR], [find plugins in DIR (default: LIBDIR/sasl2)]),
   plugindir=$withval,
   plugindir='${libdir}/sasl2')
 AC_SUBST(plugindir)
 
-AC_ARG_WITH(configdir, [   --with-configdir=DIR    set the directory where config files will
-                          be found [PLUGINDIR:SYSCONFDIR/sasl2] ],
+AC_ARG_WITH(configdir, AS_HELP_STRING([--with-configdir=DIR], [find config files in DIR (default: PLUGINDIR:SYSCONFDIR/sasl2)]),
   configdir=$withval,
   configdir='${plugindir}:${sysconfdir}/sasl2')
 AC_SUBST(configdir)
@@ -1128,7 +1126,7 @@ AC_SUBST(configdir)
 building_for_macosx=no
 case "$host_os" in
         darwin*)
-AC_ARG_ENABLE(macos-framework, [AS_HELP_STRING([--disable-macos-framework], [don't build and install a SASL2 framework to replace macOS's])],building_for_macosx=$enableval,building_for_macosx=yes)
+AC_ARG_ENABLE(macos-framework, AS_HELP_STRING([--disable-macos-framework], [don't build and install a SASL2 framework to replace macOS's]),building_for_macosx=$enableval,building_for_macosx=yes)
         ;;
 esac
 AM_CONDITIONAL(MACOSX, test "$building_for_macosx" = yes)
@@ -1144,7 +1142,7 @@ fi
 
 dnl dmalloc tests
 AC_MSG_CHECKING(for dmalloc library)
-AC_ARG_WITH(dmalloc, [  --with-dmalloc=DIR      with DMALLOC support (for test applications) [[no]] ],
+AC_ARG_WITH(dmalloc, AS_HELP_STRING([--with-dmalloc=DIR], [use dmalloc from DIR in the test applications]),
 	with_dmalloc=$withval,
 	with_dmalloc=no)
 
@@ -1174,7 +1172,7 @@ AC_SUBST(DMALLOC_LIBS)
 
 dnl sfio tests
 AC_MSG_CHECKING(for sfio library)
-AC_ARG_WITH(sfio, [  --with-sfio=DIR         with SFIO support (for smtptest/libsfsasl) [[no]] ],
+AC_ARG_WITH(sfio, AS_HELP_STRING([--with-sfio=DIR], [use SFIO from DIR for smtptest and libsfsasl]),
 	with_sfio=$withval,
 	with_sfio=no)
 
@@ -1396,7 +1394,7 @@ AC_SUBST(DIRS)
 dnl documentation generation (sphinx, perl2rst)
 AC_ARG_VAR(SPHINX_BUILD, [Location of sphinx-build])
 AC_ARG_WITH([sphinx-build],
-            AS_HELP_STRING([with-sphinx-build=(yes|no|PATH)], [Look for sphinx-build in PATH]),
+            AS_HELP_STRING([--with-sphinx-build=PATH], [use sphinx-build from PATH; --without-sphinx-build skips the docs (default: search PATH)]),
             [with_sphinx_build=$withval],
             [with_sphinx_build=yes])
 AS_CASE([$with_sphinx_build],

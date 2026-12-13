@@ -778,7 +778,7 @@ static int parse_mechlist_file(const char *mechlistfile)
 {
     FILE *f;
     char buf[1024];
-    char *t, *ptr;
+    char *t, *ptr, *mech_name;
     int r = 0;
 
     f = fopen(mechlistfile, "r");
@@ -810,7 +810,25 @@ static int parse_mechlist_file(const char *mechlistfile)
 	n->m.f = grab_field(buf, &ptr);
 
 	/* grab mech_name */
-	nplug->mech_name = grab_field(ptr, &ptr);
+	mech_name = grab_field(ptr, &ptr);
+	if (n->m.f == NULL || mech_name == NULL) {
+	    if (n->m.f) sasl_FREE(n->m.f);
+	    if (mech_name) sasl_FREE(mech_name);
+	    sasl_FREE(nplug);
+	    sasl_FREE(n);
+	    r = SASL_NOMEM;
+	    break;
+	}
+	if (mech_name[0] == '\0') {
+	    _sasl_log(NULL, SASL_LOG_ERR,
+		      "%s: no mechanism name, line skipped", n->m.f);
+	    sasl_FREE(n->m.f);
+	    sasl_FREE(mech_name);
+	    sasl_FREE(nplug);
+	    sasl_FREE(n);
+	    continue;
+	}
+	nplug->mech_name = mech_name;
 
 	/* grab max_ssf */
 	nplug->max_ssf = strtol(ptr, &ptr, 10);

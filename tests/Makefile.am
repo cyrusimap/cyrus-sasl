@@ -130,9 +130,14 @@ t_scram_SOURCES = t_scram.c ../plugins/scram.c
 t_scram_LDADD = ../lib/libsasl2.la ../common/libsaslprep.la ../common/libplugin_common.la ../common/libsasl_crypto.la $(SCRAM_LIBS) $(LIB_SOCKET)
 endif
 
+if SASLAUTHD
+TESTS += t_saslauthd_opts.sh
+endif
+
 noinst_PROGRAMS = $(check_PROGRAMS)
 
 EXTRA_DIST = t_scram_global.sh \
+	t_saslauthd_opts.sh \
 	runtests.py \
 	conformance/README.md \
 	conformance/krb5env.py \

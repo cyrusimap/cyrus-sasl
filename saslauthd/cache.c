@@ -406,15 +406,26 @@ void cache_set_table_size(const char *size) {
 	unsigned int	bytes;
 	unsigned int	calc_bytes = 0;
 	unsigned int	calc_table_size = 1;
+	char		*end;
+	long		value;
 
-	kilobytes = strtol(size, (char **)NULL, 10);
+	value = strtol(size, &end, 10);
 
-	if (kilobytes <= 0) {
+	/* check the long: a negative value must not wrap to a big one */
+	if (end == size || *end != '\0' || value <= 0) {
 		logger(L_ERR, L_FUNC,
 		       "cache size must be positive and non zero");
 		exit(1);
 	}
 
+	/* the search below rounds the table up to a prime number of slots,
+	   and cache_init() adds a header and keeps the sum in an int */
+	if (value > (INT_MAX - 1024 * 1024) / 1024) {
+		logger(L_ERR, L_FUNC, "cache size is too large");
+		exit(1);
+	}
+
+	kilobytes = value;
 	bytes = kilobytes * 1024;
 
 	calc_table_size =
@@ -436,12 +447,20 @@ void cache_set_table_size(const char *size) {
  * Allow someone to set the table timeout (in seconds)
  **************************************************************/
 void cache_set_timeout(const char *time) {
-	table_timeout = strtol(time, (char **)NULL, 10);
+	char		*end;
+	long		value;
 
-	if (table_timeout <= 0) {
+	errno = 0;
+	value = strtol(time, &end, 10);
+
+	/* check the long: a negative value must not wrap to a big one */
+	if (end == time || *end != '\0' || errno == ERANGE || value <= 0 ||
+	    (long) (unsigned int) value != value) {
 		logger(L_ERR, L_FUNC, "cache timeout must be positive");
 		exit(1);
 	}
+
+	table_timeout = value;
 
 	return;
 }

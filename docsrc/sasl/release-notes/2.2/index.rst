@@ -163,6 +163,10 @@ Other fixes
     instead of always returning ``SASL_OK`` (#168).
   - ``pluginviewer`` crashed on a plugin directory with a nameless
     auxprop plugin (#879).
+  - ``sasl_server_init()`` looped forever on a ``plugin_list`` file
+    with a blank line, a line ending in white space or a last line
+    without a newline.  A line with no mechanism name, or too long to
+    read, is now skipped (#1019).
 
 * plugins:
 
@@ -181,6 +185,7 @@ Other fixes
     process group of whatever started it when it exits.
   - The doors IPC (Solaris) no longer loses a thread from its pool each
     time one can't be created (#1009).
+  - ``-t`` and ``-s`` reject a negative or too large value (#1021).
 
 Build and platforms
 ~~~~~~~~~~~~~~~~~~~

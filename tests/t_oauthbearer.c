@@ -247,6 +247,15 @@ static void test_server(void)
 	  seen.have_authzid && !strcmp(seen.authzid, "a,b=c"));
     sasl_dispose(&conn);
 
+    /* a b64token isn't base64: a JWT's "-", "_" and "." are fine */
+    conn = new_server(1, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer eyJ0.e-_~+/x.Q==\001\001"),
+		     &out, &outlen);
+    CHECK("b64token that isn't base64 reaches the callback",
+	  r == SASL_CONTINUE && seen.called &&
+	  !strcmp(seen.token, "eyJ0.e-_~+/x.Q=="));
+    sasl_dispose(&conn);
+
     /* RFC 7628 section 4.3 */
     conn = new_server(1, 0, 0);
     r = server_start(conn, MSG("n,,\001auth=Bearer scoped\001\001"),
@@ -345,6 +354,8 @@ static void test_xoauth2(void)
 	    { "no auth", "user=alice\001\001" },
 	    { "other key", "user=alice\001host=x\001auth=Bearer good\001\001" },
 	    { "bad token", "user=alice\001auth=Bearer go*d\001\001" },
+	    { "\"=\" inside the token",
+	      "user=alice\001auth=Bearer go=d\001\001" },
 	    { "unterminated", "user=alice\001auth=Bearer good\001" },
 	};
 	unsigned i;
@@ -377,6 +388,8 @@ static void test_malformed(void)
 	{ "not Bearer", "n,,\001auth=Basic good\001\001" },
 	{ "empty token", "n,,\001auth=Bearer \001\001" },
 	{ "bad token character", "n,,\001auth=Bearer go*d\001\001" },
+	{ "\"=\" inside the token", "n,,\001auth=Bearer go=d\001\001" },
+	{ "token of only \"=\"", "n,,\001auth=Bearer ==\001\001" },
 	{ "repeated auth", "n,,\001auth=Bearer good\001auth=Bearer good\001\001" },
 	{ "bad port", "n,,\001port=14x\001auth=Bearer good\001\001" },
 	{ "big port", "n,,\001port=65536\001auth=Bearer good\001\001" },
@@ -489,6 +502,11 @@ static void test_client(void)
     sr = exchange("bad", &cr);
     CHECK("client: bad token fails after the error",
 	  sr == SASL_BADAUTH && cr == SASL_CONTINUE);
+
+    seen.called = 0;
+    sr = exchange("go=d", &cr);
+    CHECK("client: rejects \"=\" inside the token",
+	  cr == SASL_BADPARAM && !seen.called);
 
     sr = exchange_mech("XOAUTH2", "good", &cr);
     CHECK("xoauth2 client: good token", sr == SASL_OK &&

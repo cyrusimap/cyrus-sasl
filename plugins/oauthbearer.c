@@ -101,6 +101,20 @@ static int is_b64token_char(unsigned char c)
 	c == '~' || c == '+' || c == '/';
 }
 
+/*
+ * Is s[0..len) a b64token: 1*b64token-char *"="?  The token is opaque,
+ * not base64: it isn't decoded, and has no length or padding rule.
+ */
+static int is_b64token(const char *s, size_t len)
+{
+    size_t i = 0;
+
+    while (i < len && is_b64token_char((unsigned char) s[i])) i++;
+    if (i == 0) return 0;
+    while (i < len && s[i] == '=') i++;
+    return i == len;
+}
+
 static int append_raw(const sasl_utils_t *utils, char **buf,
 		      unsigned *buflen, unsigned *len, const char *s)
 {
@@ -267,9 +281,7 @@ static int parse_client_message(server_context_t *text,
     }
     auth += 7;
     while (*auth == ' ') auth++;
-    for (p = auth; is_b64token_char((unsigned char) *p); p++) ;
-    while (*p == '=') p++;
-    if (p == auth || *p != '\0') {
+    if (!is_b64token(auth, strlen(auth))) {
 	SETERROR(utils, "OAUTHBEARER bearer token is malformed");
 	return SASL_BADPROT;
     }
@@ -424,9 +436,7 @@ static int parse_xoauth2_message(server_context_t *text,
     }
     auth = p + 12;
     while (*auth == ' ') auth++;
-    for (p = auth; is_b64token_char((unsigned char) *p); p++) ;
-    while (*p == '=') p++;
-    if (p == auth || *p != '\0') {
+    if (!is_b64token(auth, strlen(auth))) {
 	SETERROR(utils, "XOAUTH2 bearer token is malformed");
 	return SASL_BADPROT;
     }
@@ -742,7 +752,7 @@ static int client_first(client_context_t *text,
     sasl_secret_t *token = NULL;
     unsigned int free_token = 0;
     int user_result = SASL_OK, auth_result = SASL_OK, token_result = SASL_OK;
-    unsigned len = 0, i;
+    unsigned len = 0;
     int r;
 
     if (params->props.min_ssf > params->external_ssf) {
@@ -795,13 +805,11 @@ static int client_first(client_context_t *text,
 	r = SASL_BADPARAM;
 	goto cleanup;
     }
-    for (i = 0; i < token->len; i++) {
-	if (!is_b64token_char(token->data[i]) && token->data[i] != '=') {
-	    utils->seterror(utils->conn, 0, "%s bearer token is malformed",
-			    text->mech->name);
-	    r = SASL_BADPARAM;
-	    goto cleanup;
-	}
+    if (!is_b64token((const char *) token->data, token->len)) {
+	utils->seterror(utils->conn, 0, "%s bearer token is malformed",
+			text->mech->name);
+	r = SASL_BADPARAM;
+	goto cleanup;
     }
 
     if (user && *user) {

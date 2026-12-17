@@ -84,7 +84,11 @@ New features
 * OAUTHBEARER (RFC 7628) and XOAUTH2 mechanisms (#522, #890).  The
   server checks the bearer token through the new
   ``SASL_CB_SERVER_OAUTHBEARER`` callback, and offers neither mechanism
-  without one.  ``--disable-oauthbearer`` leaves both out.
+  without one.  The client takes the token from the new
+  ``SASL_CB_OAUTHBEARER_TOKEN`` callback, not ``SASL_CB_PASS``, and
+  chooses neither mechanism without one, so an application can offer a
+  password for PLAIN and a token at once.  ``--disable-oauthbearer``
+  leaves both out.
 * OPAQUE mechanism (with ``--with-opaque``).
 * ``SASL_CB_PROC()`` and ``SASL_CB_FUNC()`` in ``sasl.h`` convert a
   callback to and from the generic type of ``sasl_callback_t.proc``
@@ -136,6 +140,12 @@ Security fixes
   - GS2 validates its header strictly.
 
 * EXTERNAL rejects an authorization ID with a NUL or invalid UTF-8.
+* ``sasl_utf8verify()`` read past the end of a string that ended partway
+  through a multi-byte character (#1022).  It now also follows RFC 3629
+  strictly, rejecting overlong forms, surrogates, values above U+10FFFF,
+  and five- and six-byte sequences, so PLAIN with SASLprep, EXTERNAL and
+  GS2 refuse identities and passwords containing them, such as the
+  CESU-8 that some Java clients send.
 * PLAIN rejects an empty password.
 * saslauthd:
 

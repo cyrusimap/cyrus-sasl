@@ -86,8 +86,11 @@ Defined in :rfc:`7628`
 The client sends an OAuth 2.0 bearer token, as PLAIN sends a password.
 Offer it only over TLS.
 
-The client takes the token from the ``SASL_CB_PASS`` callback.  The
-server hands it to the application's ``SASL_CB_SERVER_OAUTHBEARER``
+The client takes the token from the ``SASL_CB_OAUTHBEARER_TOKEN``
+callback, a :saslman:`sasl_getsecret_t(3)`, and doesn't choose
+OAUTHBEARER unless the application offers it.  So an application can
+offer a password (``SASL_CB_PASS``) and a token at once, and each
+mechanism gets the right one.  The server hands it to the application's ``SASL_CB_SERVER_OAUTHBEARER``
 callback (see :saslman:`sasl_server_oauthbearer_t(3)`), and doesn't
 offer OAUTHBEARER without one.  When the token is rejected, the client
 is sent the error, and the ``oauthbearer_openid_configuration`` option

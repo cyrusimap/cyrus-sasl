@@ -44,7 +44,8 @@
 
 /* The server hands the token to the application's
  * SASL_CB_SERVER_OAUTHBEARER callback, and doesn't offer the mechanisms
- * without one.  The client sends the token it gets from SASL_CB_PASS.
+ * without one.  The client sends the token it gets from
+ * SASL_CB_OAUTHBEARER_TOKEN, and isn't chosen without one.
  *
  * XOAUTH2 is Google's older form of OAUTHBEARER, which Gmail and
  * Microsoft 365 also accept: "user=" name ^A "auth=Bearer " token ^A ^A,
@@ -772,7 +773,8 @@ static int client_first(client_context_t *text,
 	if (user_result != SASL_OK && user_result != SASL_INTERACT)
 	    return user_result;
     }
-    token_result = _plug_get_password(utils, &token, &free_token, prompt_need);
+    token_result = _plug_get_secret(utils, SASL_CB_OAUTHBEARER_TOKEN,
+				    &token, &free_token, prompt_need);
     if (token_result != SASL_OK && token_result != SASL_INTERACT)
 	return token_result;
 
@@ -796,6 +798,14 @@ static int client_first(client_context_t *text,
 			       NULL, NULL, NULL,
 			       NULL, NULL, NULL);
 	if (r != SASL_OK) goto cleanup;
+	if (token_result == SASL_INTERACT) {
+	    /* _plug_make_prompts() only knows the password prompt */
+	    sasl_interact_t *prompt = _plug_find_prompt(prompt_need,
+							SASL_CB_PASS);
+
+	    prompt->id = SASL_CB_OAUTHBEARER_TOKEN;
+	    prompt->challenge = "OAuth bearer token";
+	}
 	return SASL_INTERACT;
     }
 
@@ -999,6 +1009,13 @@ static void oauthbearer_client_mech_dispose(void *conn_context,
     utils->free(text);
 }
 
+/* Only offered when the application can supply a token */
+static const unsigned long oauthbearer_client_prompts[] = {
+    SASL_CB_AUTHNAME,
+    SASL_CB_OAUTHBEARER_TOKEN,
+    SASL_CB_LIST_END
+};
+
 static sasl_client_plug_t oauthbearer_client_plugins[] =
 {
     {
@@ -1008,7 +1025,7 @@ static sasl_client_plug_t oauthbearer_client_plugins[] =
 	| SASL_SEC_PASS_CREDENTIALS,	/* security_flags */
 	SASL_FEAT_WANT_CLIENT_FIRST
 	| SASL_FEAT_ALLOWS_PROXY,	/* features */
-	NULL,				/* required_prompts */
+	oauthbearer_client_prompts,	/* required_prompts */
 	(void *) &oauthbearer_mech,	/* glob_context */
 	&oauthbearer_client_mech_new,	/* mech_new */
 	&oauthbearer_client_mech_step,	/* mech_step */
@@ -1024,7 +1041,7 @@ static sasl_client_plug_t oauthbearer_client_plugins[] =
 	SASL_SEC_NOANONYMOUS
 	| SASL_SEC_PASS_CREDENTIALS,	/* security_flags */
 	SASL_FEAT_WANT_CLIENT_FIRST,	/* features */
-	NULL,				/* required_prompts */
+	oauthbearer_client_prompts,	/* required_prompts */
 	(void *) &xoauth2_mech,		/* glob_context */
 	&oauthbearer_client_mech_new,	/* mech_new */
 	&oauthbearer_client_mech_step,	/* mech_step */

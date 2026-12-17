@@ -302,7 +302,25 @@ int sasl_utf8verify(const char *str, unsigned len)
     while (str[i] & (0x80 >> seqlen)) ++seqlen;
     if (seqlen == 0) continue; /* this is a valid US-ASCII char */
     if (seqlen == 1) return SASL_BADPROT; /* this shouldn't happen here */
-    if (seqlen > 6) return SASL_BADPROT; /* illegal */
+    if (seqlen > 4) return SASL_BADPROT;
+
+    /* Require the complete sequence before reading continuation bytes. */
+    if ((unsigned)seqlen > len - i) return SASL_BADPROT;
+
+    {
+      unsigned char first = (unsigned char)str[i];
+      unsigned char second = (unsigned char)str[i + 1];
+
+      /* Reject overlong encodings, surrogates and values above U+10FFFF. */
+      if (first < 0xC2 ||
+          (first == 0xE0 && second < 0xA0) ||
+          (first == 0xED && second >= 0xA0) ||
+          (first == 0xF0 && second < 0x90) ||
+          (first == 0xF4 && second >= 0x90) ||
+          first > 0xF4)
+        return SASL_BADPROT;
+    }
+
     while (--seqlen)
       if ((str[++i] & 0xC0) != 0x80) return SASL_BADPROT; /* needed a 10 octet */
   }

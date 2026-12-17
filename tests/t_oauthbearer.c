@@ -436,16 +436,23 @@ static int t_getsecret(sasl_conn_t *conn __attribute__((unused)),
 	char buf[sizeof(sasl_secret_t) + 64];
     } secret;
 
-    if (id != SASL_CB_PASS) return SASL_FAIL;
-    secret.s.len = (unsigned long) strlen(client_token);
-    memcpy(secret.s.data, client_token, secret.s.len + 1);
+    const char *value;
+
+    /* the password must never be sent as the token */
+    if (id == SASL_CB_PASS) value = "password";
+    else if (id == SASL_CB_OAUTHBEARER_TOKEN) value = client_token;
+    else return SASL_FAIL;
+    secret.s.len = (unsigned long) strlen(value);
+    memcpy(secret.s.data, value, secret.s.len + 1);
     *psecret = &secret.s;
     return SASL_OK;
 }
 
+/* An application that offers both a password and a token */
 static const sasl_callback_t client_callbacks[] = {
     { SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
     { SASL_CB_PASS, SASL_CB_PROC(&t_getsecret), NULL },
+    { SASL_CB_OAUTHBEARER_TOKEN, SASL_CB_PROC(&t_getsecret), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 
@@ -518,6 +525,63 @@ static void test_client(void)
 	  sr == SASL_BADAUTH && cr == SASL_CONTINUE);
 }
 
+/* Which callbacks make the client choose the mechanisms */
+static void test_client_callbacks(void)
+{
+    static const sasl_callback_t pass_only[] = {
+	{ SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
+	{ SASL_CB_PASS, SASL_CB_PROC(&t_getsecret), NULL },
+	{ SASL_CB_LIST_END, NULL, NULL }
+    };
+    static const sasl_callback_t interact[] = {
+	{ SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
+	{ SASL_CB_OAUTHBEARER_TOKEN, NULL, NULL },
+	{ SASL_CB_LIST_END, NULL, NULL }
+    };
+    sasl_conn_t *client, *server;
+    sasl_interact_t *prompts = NULL;
+    const char *out, *in, *mech;
+    unsigned outlen, inlen;
+    int r;
+
+    if (sasl_client_new("imap", "server.example.org", NULL, NULL,
+			pass_only, 0, &client) != SASL_OK) {
+	printf("FAIL: sasl_client_new\n");
+	exit(1);
+    }
+    r = sasl_client_start(client, "OAUTHBEARER XOAUTH2", NULL,
+			  &out, &outlen, &mech);
+    CHECK("client: a password alone doesn't choose the mechanisms",
+	  r == SASL_NOMECH);
+    sasl_dispose(&client);
+
+    if (sasl_client_new("imap", "server.example.org", NULL, NULL,
+			interact, 0, &client) != SASL_OK) {
+	printf("FAIL: sasl_client_new\n");
+	exit(1);
+    }
+    r = sasl_client_start(client, "OAUTHBEARER", &prompts,
+			  &out, &outlen, &mech);
+    CHECK("client: prompts for the token",
+	  r == SASL_INTERACT && prompts &&
+	  prompts[0].id == SASL_CB_OAUTHBEARER_TOKEN &&
+	  prompts[1].id == SASL_CB_LIST_END);
+    if (r == SASL_INTERACT && prompts &&
+	prompts[0].id == SASL_CB_OAUTHBEARER_TOKEN) {
+	prompts[0].result = "good";
+	prompts[0].len = 4;
+	r = sasl_client_start(client, "OAUTHBEARER", &prompts,
+			      &out, &outlen, &mech);
+	server = new_server(1, 0, 0);
+	r = r == SASL_CONTINUE
+	    ? server_start(server, out, outlen, &in, &inlen) : SASL_FAIL;
+	CHECK("client: sends the prompted token",
+	      r == SASL_OK && !strcmp(seen.token, "good"));
+	sasl_dispose(&server);
+    }
+    sasl_dispose(&client);
+}
+
 int main(void)
 {
     int r;
@@ -541,6 +605,7 @@ int main(void)
     test_malformed();
     test_xoauth2();
     test_client();
+    test_client_callbacks();
 
     sasl_client_done();
     sasl_server_done();

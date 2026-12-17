@@ -575,6 +575,14 @@ typedef int sasl_getsecret_t(sasl_conn_t *conn, void *context, int id,
 			     sasl_secret_t **psecret);
 #define SASL_CB_PASS         0x4004  /* client passphrase-based secret */
 
+/* The OAuth 2.0 bearer token (RFC 6750) the OAUTHBEARER and XOAUTH2
+ * client sends, as a sasl_getsecret_t: the secret's data is the token,
+ * its len the token's length.  Neither mechanism is chosen unless the
+ * application offers this callback, so an application can offer a
+ * password (SASL_CB_PASS) and a token at once.
+ */
+#define SASL_CB_OAUTHBEARER_TOKEN 0x4009  /* client OAuth bearer token */
+
 
 /* prompt for input in response to a challenge.
  * input:

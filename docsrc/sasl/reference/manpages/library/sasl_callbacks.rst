@@ -62,8 +62,10 @@ Client-only Callbacks
 sasl_getsimple_t
        Get user/language list
 
-sasl_getsecret_t
-       Get authentication secret
+:saslman:`sasl_getsecret_t(3)`
+       Get authentication secret: a password (SASL_CB_PASS), or an
+       OAuth 2.0 bearer token (SASL_CB_OAUTHBEARER_TOKEN, new in SASL
+       2.2.0)
 
 :saslman:`sasl_chalprompt_t(3)`
        Display challenge and prompt for response

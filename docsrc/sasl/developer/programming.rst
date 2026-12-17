@@ -574,6 +574,8 @@ SASL_CB_USER
     postman and a USER of tmartin)
 SASL_CB_PASS
     password for AUTHNAME
+SASL_CB_OAUTHBEARER_TOKEN
+    OAuth 2.0 bearer token for OAUTHBEARER and XOAUTH2 (new in 2.2.0)
 SASL_CB_GETREALM
     Realm of the server
 

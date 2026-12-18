@@ -109,7 +109,7 @@ static int test_getopt(void *context __attribute__((unused)),
 
 int main(int argc, char *argv[])
 {
-    sasl_callback_t callbacks[3] = {};
+    sasl_callback_t callbacks[3] = {0};
     char buf[8192];
     sasl_conn_t *conn;
     const char *data;

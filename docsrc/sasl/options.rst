@@ -486,14 +486,3 @@ Note that all substitutions do not have to be used. For instance,
    SELECT password FROM auth WHERE username = '%u'
 
 is a valid value for sql_select.
-
-
-
-Kerberos V4
-===========
-
-.. option:: srvtab [<path>]
-
-   Location of the srvtab file
-
-   Default: /etc/srvtab

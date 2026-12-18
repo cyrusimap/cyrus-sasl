@@ -114,7 +114,7 @@ static int get_pass(sasl_conn_t *conn __attribute__((unused)),
 
 int main(int argc, char *argv[])
 {
-    sasl_callback_t callbacks[5] = {};
+    sasl_callback_t callbacks[5] = {0};
     char buf[8192];
     const char *chosenmech;
     sasl_conn_t *conn;

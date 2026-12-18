@@ -251,23 +251,6 @@ Security Integration Architecture
 (a.k.a.
 .Qq enhanced security ) .
 .El
-.Sh NOTES
-The
-.Li kerberos4
-authentication driver consumes considerable resources. To perform an
-authentication it must obtain a ticket granting ticket
-from the TGT server
-.Sy on every authentication request.
-The Kerberos library routines that obtain the TGT also create a
-local ticket file, on the reasonable assumption that you will want
-to save the TGT for use by other Kerberos applications. These ticket
-files are unusable by
-.Nm No ,
-however there is no way not to create them. The overhead of creating
-and removing
-these ticket files can cause serious performance degradation on busy
-servers. (Kerberos
-was never intended to be used in this manner, anyway.)
 .Sh FILES
 .Bl -tag -width "/var/run/saslauthd/mux"
 .It Pa /var/run/saslauthd/mux

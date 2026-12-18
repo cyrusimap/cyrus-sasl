@@ -53,12 +53,6 @@ extern authmech_t *authmech;		/* auth mech daemon is using */
 # endif
 #endif
 
-#ifndef AUTH_KRB4
-# if defined(HAVE_KRB)
-#  define AUTH_KRB4
-# endif
-#endif
-
 #ifndef AUTH_DCE
 # if defined(HAVE_USERSEC_H) && defined(HAVE_AUTHENTICATE)
 #  define AUTH_DCE

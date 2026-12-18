@@ -49,6 +49,7 @@ Incompatible changes
   - The Berkeley DB backend for sasldb (#718): use LMDB or GDBM.
   - ``dbconverter-2``.
   - The Java bindings.
+  - ``--enable-cmulocal``, which only applied to KERBEROS_V4 (#1023).
   - libdes, and OpenSSL older than 0.9.7.
   - The ``getaddrinfo()`` and ``getnameinfo()`` replacements, which
     weren't thread-safe (#171).  ``configure`` now requires the

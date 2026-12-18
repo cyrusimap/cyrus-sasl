@@ -162,11 +162,6 @@ static int mech_compare(const sasl_client_plug_t *a,
     /* XXX  the following is fairly arbitrary, but its independent
        of the order in which the plugins are loaded
     */
-#ifdef PREFER_MECH
-    if (!strcasecmp(a->mech_name, PREFER_MECH)) return 1;
-    if (!strcasecmp(b->mech_name, PREFER_MECH)) return -1;
-#endif
-
     sec_diff = a->security_flags ^ b->security_flags;
     if (sec_diff & a->security_flags & SASL_SEC_NOANONYMOUS) return 1;
     if (sec_diff & b->security_flags & SASL_SEC_NOANONYMOUS) return -1;

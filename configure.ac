@@ -67,11 +67,6 @@ AM_INIT_AUTOMAKE([1.11 tar-ustar dist-bzip2 foreign -Wno-portability subdir-obje
 
 DIRS=""
 
-AC_ARG_ENABLE(cmulocal,
-              AS_HELP_STRING([--enable-cmulocal],[enable local mods for CMU]),
-              [],
-              enable_cmulocal=no)
-
 AC_ARG_ENABLE(sample,
               AS_HELP_STRING([--disable-sample],[don't compile the sample code]),
               [],
@@ -1404,12 +1399,6 @@ cmu_saved_LIBS=$LIBS
 LIBS="$LIBS $LIB_CRYPT"
 AC_CHECK_FUNCS(crypt_r)
 LIBS=$cmu_saved_LIBS
-
-if test $enable_cmulocal = yes; then
-    AC_MSG_WARN(enabling CMU local kludges)
-    AC_DEFINE(KRB4_IGNORE_IP_ADDRESS,[],[Ignore IP Address in Kerberos 4 tickets?])
-    AC_DEFINE_UNQUOTED(PREFER_MECH, "KERBEROS_V4", [Force a preferred mechanism])
-fi
 
 AC_EGREP_HEADER(sockaddr_storage, sys/socket.h, [
 		AC_DEFINE(HAVE_STRUCT_SOCKADDR_STORAGE,[],[Do we have struct sockaddr_stroage?])])

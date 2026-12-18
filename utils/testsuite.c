@@ -44,15 +44,6 @@
  */
 
 /*
- * To create a krb5 srvtab file given a krb4 srvtab
- *
- * ~/> ktutil
- * ktutil:  rst /etc/srvtab
- * ktutil:  wkt /etc/krb5.keytab
- * ktutil:  q
- */
-
-/*
  * TODO [FIXME]:
  *  put in alloc() routines that fail occasionally.
  */
@@ -2945,7 +2936,7 @@ void test_checkpass(void)
 void notes(void)
 {
     printf("NOTE:\n");
-    printf("-For GSSAPI must be able to read srvtab (/etc/krb5.keytab)\n");
+    printf("-For GSSAPI must be able to read the keytab (/etc/krb5.keytab)\n");
     printf("-For GSSAPI you must have non-expired tickets\n");
     printf("-Must be able to read sasldb, which needs to be setup with a\n");
     printf(" username and a password (see top of testsuite.c)\n");

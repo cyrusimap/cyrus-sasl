@@ -2,8 +2,11 @@ AUTOMAKE_OPTIONS = 1.7
 sbin_PROGRAMS	= saslauthd testsaslauthd
 EXTRA_PROGRAMS  = saslcache
 
-LTLIBOBJS = @LTLIBOBJS@
-LTLIBOBJS_FULL = @SASLAUTHD_LTLIBOBJS@
+if BUILD_LIBOBJ
+COMPAT_OBJS = $(top_builddir)/lib/libobj.la
+else
+COMPAT_OBJS =
+endif
 CRYPTO_COMPAT_OBJS = $(top_builddir)/common/libcrypto_compat.la
 if AUTH_SASLDB
 LIBSASLDB_OBJS = $(top_builddir)/sasldb/libsasldb.la
@@ -20,9 +23,9 @@ saslauthd_SOURCES = mechanisms.c globals.h \
 		    auth_ldap.c auth_ldap.h cache.c cache.h cfile.c cfile.h \
 		    utils.c utils.h \
             ipc_unix.c ipc_doors.c saslauthd-main.c saslauthd-main.h
-saslauthd_DEPENDENCIES = saslauthd-main.o $(LTLIBOBJS_FULL)
+saslauthd_DEPENDENCIES = saslauthd-main.o $(COMPAT_OBJS)
 saslauthd_LDADD	= @GSSAPIBASE_LIBS@ @LIB_CRYPT@ @LIB_SIA@ \
-		  @LIB_SOCKET@ @SASL_DB_LIB@ @LIB_PAM@ @LDAP_LIBS@ $(LTLIBOBJS_FULL) $(CRYPTO_COMPAT_OBJS) $(LIBSASLDB_OBJS) -lcrypto
+		  @LIB_SOCKET@ @SASL_DB_LIB@ @LIB_PAM@ @LDAP_LIBS@ $(COMPAT_OBJS) $(CRYPTO_COMPAT_OBJS) $(LIBSASLDB_OBJS) -lcrypto
 
 testsaslauthd_SOURCES = testsaslauthd.c utils.c
 testsaslauthd_LDADD = @LIB_SOCKET@

@@ -95,6 +95,12 @@
 #endif
 #endif
 
+#include <stddef.h>
+
+#ifndef HAVE_STRNDUP
+extern char *strndup(const char *s, size_t n);
+#endif
+
 /*****************************  Common Section  *****************************/
 
 static const char * GSSAPI_BLANK_STRING = "";

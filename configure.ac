@@ -1336,6 +1336,9 @@ AC_CHECK_FUNC(getpid, [AC_DEFINE(HAVE_GETPID,[],
 	[do we have getpid()?])], [sasl_cv_getpid=yes])
 AC_SUBST(GETPID)
 
+dnl check for strndup, getline
+AC_REPLACE_FUNCS([strndup getline])
+
 LTLIBOBJS=`echo "$LIB@&t@OBJS" | sed 's,\.[[^.]]* ,.lo ,g;s,\.[[^.]]*$,.lo,'`
 AM_CONDITIONAL(BUILD_LIBOBJ, test "$LTLIBOBJS" != "")
 AC_SUBST(LTLIBOBJS)

@@ -46,6 +46,12 @@ AM_CPPFLAGS=-I$(top_srcdir)/include -I$(top_srcdir)/common -DPLUGINDIR='"$(abs_t
 
 COMMON_LDADD = ../lib/libsasl2.la $(GSSAPIBASE_LIBS) $(GSSAPI_LIBS) $(LIB_SOCKET)
 
+if BUILD_LIBOBJ
+TEST_COMPAT_OBJS = ../lib/libobj.la
+else
+TEST_COMPAT_OBJS =
+endif
+
 t_gssapi_cli_SOURCES = \
 	t_common.c \
 	t_common.h \
@@ -65,14 +71,14 @@ t_srv_SOURCES = \
 	t_wire.h \
 	t_srv.c
 
-t_srv_LDADD = $(COMMON_LDADD)
+t_srv_LDADD = $(COMMON_LDADD) $(TEST_COMPAT_OBJS)
 
 t_cli_SOURCES = \
 	t_wire.c \
 	t_wire.h \
 	t_cli.c
 
-t_cli_LDADD = $(COMMON_LDADD)
+t_cli_LDADD = $(COMMON_LDADD) $(TEST_COMPAT_OBJS)
 
 t_initrace_SOURCES = t_initrace.c
 t_initrace_LDADD = $(COMMON_LDADD)

@@ -6,8 +6,18 @@
 #include "t_wire.h"
 
 #include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
+#include <sys/types.h>
+
+#ifndef HAVE_STRNDUP
+extern char *strndup(const char *s, size_t n);
+#endif
+#ifndef HAVE_GETLINE
+extern ssize_t getline(char **lineptr, size_t *n, FILE *stream);
+#endif
 
 struct t_kv t_opts[T_MAX_OPTS];
 int t_nopts = 0;

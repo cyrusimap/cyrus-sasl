@@ -94,8 +94,16 @@ t_dupmech_LDADD = $(COMMON_LDADD)
 
 t_oauthbearer_SOURCES = t_oauthbearer.c
 t_oauthbearer_CPPFLAGS = $(AM_CPPFLAGS) \
-	-DT_BUILD_PLUGINDIR='"$(abs_top_builddir)/plugins/.libs"'
+	-DT_BUILD_PLUGINDIR='"$(abs_top_builddir)/plugins/.libs"' \
+	-DT_BUILD_TESTPLUGINDIR='"$(abs_builddir)/.libs"'
 t_oauthbearer_LDADD = $(COMMON_LDADD)
+
+# A bearer token validator that t_oauthbearer loads from .libs.  -rpath
+# makes it a loadable module rather than a convenience library.
+check_LTLIBRARIES = libtvalidator.la
+libtvalidator_la_SOURCES = t_validator_mod.c
+libtvalidator_la_LDFLAGS = -module -avoid-version -no-undefined \
+	-rpath $(abs_builddir)
 
 check_PROGRAMS = t_crypto \
 	t_gssapi_cli \

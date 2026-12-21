@@ -348,7 +348,15 @@ int sasl_bearer_validator_add_plugin(const char *plugname,
     }
 
     /* We require a name and a validate function */
-    if (!plug || !plug->name || !plug->validate) return SASL_BADPROT;
+    if (!plug) return SASL_BADPROT;
+    if (!plug->name || !plug->validate) {
+	_sasl_log(NULL, SASL_LOG_ERR,
+		  "%s: bearer validator has no name or validate function",
+		  plugname ? plugname : "(unnamed)");
+	if (plug->validator_free)
+	    plug->validator_free(plug->glob_context, sasl_global_utils);
+	return SASL_BADPROT;
+    }
 
     new_item = sasl_ALLOC(sizeof(bearer_validator_list_t));
     if (!new_item) return SASL_NOMEM;

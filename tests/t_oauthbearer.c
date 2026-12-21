@@ -5,7 +5,8 @@
  * Then the client and server run full exchanges, for a good token and a
  * bad one.
  *
- * Plugins come from T_PLUGINDIR, or the build tree.
+ * Plugins come from T_PLUGINDIR, or the build tree.  The test's own
+ * validator plugin, libtvalidator, comes from the tests' .libs.
  *
  * Exit status: 0 on success, 1 on failure.
  */
@@ -83,6 +84,7 @@ static int t_oauthbearer(sasl_conn_t *conn __attribute__((unused)),
 }
 
 static const char *plugindir;
+static char pluginpath[4096];
 
 /* The bearer_validator option, if set */
 static const char *validator_opt = NULL;
@@ -93,6 +95,9 @@ static struct {
     char mech[32];
     int freed;
 } vseen;
+
+/* Whether validator_free was called */
+static int validator_freed = 0;
 
 /* A validator plugin.  Its tokens: "vgood" is carol's; "vscoped" lacks a
    scope; anything else is invalid.  Its strings are allocated, and freed
@@ -114,7 +119,16 @@ static int t_validate(void *glob_context __attribute__((unused)),
 	res->status = strdup("insufficient_scope");
 	res->scope = strdup("calendar");
     }
+    if (!strcmp(req->token, "vtryagain")) {
+	return SASL_TRYAGAIN;
+    }
     return SASL_BADAUTH;
+}
+
+static void t_validator_free(void *glob_context __attribute__((unused)),
+			     const sasl_utils_t *utils __attribute__((unused)))
+{
+    validator_freed = 1;
 }
 
 static void t_result_free(void *glob_context __attribute__((unused)),
@@ -133,8 +147,49 @@ static void t_result_free(void *glob_context __attribute__((unused)),
 }
 
 static sasl_bearer_validator_plug_t t_validator = {
-    0, 0, NULL, "testval", NULL, &t_validate, &t_result_free, NULL, NULL
+    0, 0, NULL, "testval", &t_validator_free, &t_validate, &t_result_free,
+    NULL, NULL
 };
+
+/* Validators that are refused when they're added */
+static sasl_bearer_validator_plug_t t_no_validate = {
+    0, 0, NULL, "novalidate", &t_validator_free, NULL, NULL, NULL, NULL
+};
+static sasl_bearer_validator_plug_t t_no_name = {
+    0, 0, NULL, NULL, &t_validator_free, &t_validate, NULL, NULL, NULL
+};
+
+static int t_old_init(const sasl_utils_t *utils __attribute__((unused)),
+		      int max_version __attribute__((unused)), int *out_version,
+		      sasl_bearer_validator_plug_t **plug,
+		      const char *plugname __attribute__((unused)))
+{
+    *out_version = 0;
+    *plug = &t_validator;
+    return SASL_OK;
+}
+
+static int t_no_validate_init(const sasl_utils_t *utils __attribute__((unused)),
+			      int max_version __attribute__((unused)),
+			      int *out_version,
+			      sasl_bearer_validator_plug_t **plug,
+			      const char *plugname __attribute__((unused)))
+{
+    *out_version = SASL_BEARER_VALIDATOR_PLUG_VERSION;
+    *plug = &t_no_validate;
+    return SASL_OK;
+}
+
+static int t_no_name_init(const sasl_utils_t *utils __attribute__((unused)),
+			  int max_version __attribute__((unused)),
+			  int *out_version,
+			  sasl_bearer_validator_plug_t **plug,
+			  const char *plugname __attribute__((unused)))
+{
+    *out_version = SASL_BEARER_VALIDATOR_PLUG_VERSION;
+    *plug = &t_no_name;
+    return SASL_OK;
+}
 
 static int t_validator_init(const sasl_utils_t *utils __attribute__((unused)),
 			    int max_version, int *out_version,
@@ -155,11 +210,15 @@ static int t_getpath(void *context __attribute__((unused)),
 }
 
 static int t_getopt(void *context __attribute__((unused)),
-		    const char *plugin_name __attribute__((unused)),
+		    const char *plugin_name,
 		    const char *option,
 		    const char **result, unsigned *len)
 {
-    if (!strcmp(option, "oauthbearer_openid_configuration")) {
+    if (plugin_name && !strcmp(plugin_name, "tvalidator")
+	&& !strcmp(option, "user")) {
+	/* libtvalidator's own option */
+	*result = "dave";
+    } else if (!strcmp(option, "oauthbearer_openid_configuration")) {
 	*result = "https://sso.example.org/.well-known/openid-configuration";
     } else if (!strcmp(option, "log_level")) {
 	*result = "0";
@@ -708,6 +767,71 @@ static void test_validator(void)
 	  r == SASL_OK && seen.called && !vseen.called);
     sasl_dispose(&conn);
 
+    conn = new_server(0, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer vtryagain\001\001"),
+		     &out, &outlen);
+    CHECK("validator: can't check now", r == SASL_TRYAGAIN && vseen.called);
+    sasl_dispose(&conn);
+
+    validator_opt = NULL;
+}
+
+/* Validators that sasl_bearer_validator_add_plugin() refuses */
+static void test_validator_add(void)
+{
+    int r;
+
+    r = sasl_bearer_validator_add_plugin("old", &t_old_init);
+    CHECK("validator add: too old a version is refused", r == SASL_BADVERS);
+
+    validator_freed = 0;
+    r = sasl_bearer_validator_add_plugin("novalidate", &t_no_validate_init);
+    CHECK("validator add: one without validate is refused",
+	  r == SASL_BADPROT);
+    CHECK("validator add: a refused one is freed", validator_freed);
+
+    r = sasl_bearer_validator_add_plugin("noname", &t_no_name_init);
+    CHECK("validator add: one without a name is refused", r == SASL_BADPROT);
+
+    r = sasl_bearer_validator_add_plugin("null", NULL);
+    CHECK("validator add: no init function is refused", r == SASL_BADPARAM);
+    validator_freed = 0;
+}
+
+/* libtvalidator, loaded from disk as an installed validator is */
+static void test_validator_module(void)
+{
+    sasl_conn_t *conn;
+    const char *out, *user;
+    unsigned outlen;
+    int r;
+
+    validator_opt = "tvalidator";
+    conn = new_server(0, 0, 0);
+    CHECK("validator module: loaded and offered", offered(conn));
+    r = server_start(conn, MSG("n,,\001auth=Bearer mod-good\001\001"),
+		     &out, &outlen);
+    CHECK("validator module: good token", r == SASL_OK);
+    user = NULL;
+    sasl_getprop(conn, SASL_USERNAME, (const void **) &user);
+    CHECK("validator module: user comes from its own option",
+	  user && !strcmp(user, "dave"));
+    sasl_dispose(&conn);
+
+    conn = new_server(0, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer mod-bad\001\001"),
+		     &out, &outlen);
+    CHECK("validator module: bad token gets the invalid_token error",
+	  r == SASL_CONTINUE && out &&
+	  strstr(out, "\"status\":\"invalid_token\""));
+    sasl_dispose(&conn);
+
+    conn = new_server(0, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer mod-tryagain\001\001"),
+		     &out, &outlen);
+    CHECK("validator module: can't check now", r == SASL_TRYAGAIN);
+    sasl_dispose(&conn);
+
     validator_opt = NULL;
 }
 
@@ -717,6 +841,15 @@ int main(void)
 
     plugindir = getenv("T_PLUGINDIR");
     if (!plugindir || !*plugindir) plugindir = T_BUILD_PLUGINDIR;
+    /* and the tests' own validator plugin */
+    snprintf(pluginpath, sizeof(pluginpath), "%s%c%s", plugindir,
+#ifdef _WIN32
+	     ';',
+#else
+	     ':',
+#endif
+	     T_BUILD_TESTPLUGINDIR);
+    plugindir = pluginpath;
 
     r = sasl_server_init(global_callbacks, "t_oauthbearer");
     if (r != SASL_OK) {
@@ -730,7 +863,9 @@ int main(void)
     }
 
     test_offered();
+    test_validator_add();
     test_validator();
+    test_validator_module();
     test_server();
     test_malformed();
     test_xoauth2();
@@ -739,5 +874,7 @@ int main(void)
 
     sasl_client_done();
     sasl_server_done();
+    CHECK("validator: validator_free is called at sasl_server_done",
+	  validator_freed);
     return failures ? 1 : 0;
 }

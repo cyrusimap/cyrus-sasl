@@ -295,7 +295,7 @@ latex_documents = [
 # (source start file, name, description, authors, manual section).
 man_pages = []
 
-import glob, os, io
+import glob, os
 
 # Which paths relate to which man page sections
 pathset = [
@@ -305,12 +305,8 @@ pathset = [
     ("sasl/reference/manpages/configs/", 5)
 ]
 
-# For each man page section/path,
-# look for all the rst files.
-# With each file, check if there's an '.. author: ' attribution (strict on
-# spacing and case sensitivity) and add to the author info.
-# Then add the file with all its details into the man_page array.
-# If the file is an :orphan:, then don't include it.
+# For each man page section/path, add every rst file in it to the
+# man_pages array.
 current = os.path.abspath(os.getcwd())
 for tuple in pathset:
     try:
@@ -318,23 +314,13 @@ for tuple in pathset:
     except OSError as e:
         continue
     for rstfile in glob.glob("*.rst"):
-        authors = ["The Cyrus SASL Team"]
-        orphan = False
-        with io.open(rstfile, 'r', encoding="utf8") as f:
-            for line in f:
-                if line.startswith(':orphan:'):
-                    orphan = True
-                    break
-                if line.startswith('.. author: '):
-                    authors.append(line[len('.. author: '):].strip())
-        if not orphan:
-            man_pages.append(
-                (os.path.splitext(os.path.join(tuple[0],rstfile))[0],
-                os.path.splitext(rstfile)[0],
-                u'Cyrus SASL documentation',
-                authors,
-                tuple[1])
-                )
+        man_pages.append(
+            (os.path.splitext(os.path.join(tuple[0],rstfile))[0],
+            os.path.splitext(rstfile)[0],
+            u'Cyrus SASL documentation',
+            [u'The Cyrus SASL Team'],
+            tuple[1])
+            )
 
     os.chdir(current)
 

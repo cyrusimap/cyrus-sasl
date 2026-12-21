@@ -65,6 +65,13 @@ SASL Library
    scram').  Used to restrict the mechanisms to a subset of the installed
    plugins.
 
+   When several installed plugins provide the same mechanism, the server
+   lists it once and uses the plugin whose file name sorts first (for
+   example ``libcrudeoauth`` before ``liboauthbearer``), of those that
+   can be used for the connection.  If that plugin can't be used, such
+   as a plugin that needs a callback the application doesn't have, the
+   next one is used instead.
+
    Default: empty (use all available plugins)
 
 .. option:: plugin_list [<path>]

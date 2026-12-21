@@ -465,6 +465,8 @@ int _sasl_load_plugins(const add_plugin_list_t *entrypoints,
 		if (p->type == CANONUSER)
 		    (void) sasl_canonuser_add_plugin(p->name, p->canonuser);
 	    }
+	} else if (!strcmp(cur_ep->entryname, "sasl_bearer_validator_init")) {
+	    /* none is built in */
 	} else {
 	    /* What are we looking for then? */
 	    return SASL_FAIL;

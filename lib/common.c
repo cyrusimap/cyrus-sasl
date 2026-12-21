@@ -2272,6 +2272,13 @@ int _sasl_getcallback(sasl_conn_t * conn,
     *pproc = SASL_CB_PROC(&_sasl_proxy_policy);
     *pcontext = NULL;
     return SASL_OK;
+  case SASL_CB_SERVER_BEARER:
+    /* the validator plugin the bearer_validator option names, if any */
+    if (conn && conn->type == SASL_CONN_SERVER
+	&& _sasl_bearer_validator_callback(conn, pproc, pcontext) == SASL_OK) {
+	return SASL_OK;
+    }
+    break;
   }
 
   /* Unable to find a callback... */

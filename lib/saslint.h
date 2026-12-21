@@ -246,6 +246,11 @@ typedef struct sasl_server_conn {
     mechanism_t *mech_list; /* list of available mechanisms */
     int mech_length;        /* number of available mechanisms */
     int plus;               /* client selected the -PLUS name */
+    /* a bearer validator's last verdict, which the mechanism may use
+       until the next one or until the connection is disposed of */
+    char *bearer_user;
+    char *bearer_status;
+    char *bearer_scope;
 } sasl_server_conn_t;
 
 /* Client Conn Type Information */
@@ -535,6 +540,13 @@ extern int sasldb_auxprop_plug_init(const sasl_utils_t *utils,
  */
 extern int _sasl_auxprop_add_plugin(void *p, void *library);
 extern void _sasl_auxprop_free(void);
+
+/*
+ * server.c: bearer token validators
+ */
+extern int _sasl_bearer_validator_callback(sasl_conn_t *conn,
+					   sasl_callback_ft *pproc,
+					   void **pcontext);
 extern int _sasl_auxprop_lookup(sasl_server_params_t *sparams,
 				 unsigned flags,
 				 const char *user, unsigned ulen);

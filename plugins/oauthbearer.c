@@ -45,7 +45,8 @@
 /* The server hands the token to the application's
  * SASL_CB_SERVER_BEARER callback, and doesn't offer the mechanisms
  * without one.  The client sends the token it gets from
- * SASL_CB_BEARER_TOKEN, and isn't chosen without one.
+ * SASL_CB_BEARER_TOKEN, and isn't chosen without one, unless the
+ * application named the mechanism alone: then the password stands in.
  *
  * XOAUTH2 is Google's older form of OAUTHBEARER, which Gmail and
  * Microsoft 365 also accept: "user=" name ^A "auth=Bearer " token ^A ^A,
@@ -755,6 +756,7 @@ static int client_first(client_context_t *text,
     unsigned int free_token = 0;
     int user_result = SASL_OK, auth_result = SASL_OK, token_result = SASL_OK;
     unsigned len = 0;
+    unsigned token_id = SASL_CB_BEARER_TOKEN;
     int r;
 
     if (params->props.min_ssf > params->external_ssf) {
@@ -774,7 +776,19 @@ static int client_first(client_context_t *text,
 	if (user_result != SASL_OK && user_result != SASL_INTERACT)
 	    return user_result;
     }
-    token_result = _plug_get_secret(utils, SASL_CB_BEARER_TOKEN,
+    /* When the application named this mechanism alone but can't give a
+       token, it gives the token as the password: the person chose a
+       bearer-token mechanism, so the secret they gave is a token. */
+    if (params->explicit_mech) {
+	sasl_getsecret_t *cb;
+	void *cb_context;
+	int found = utils->getcallback(utils->conn, SASL_CB_BEARER_TOKEN,
+				       (sasl_callback_ft *) &cb, &cb_context);
+
+	if (found != SASL_OK && found != SASL_INTERACT)
+	    token_id = SASL_CB_PASS;
+    }
+    token_result = _plug_get_secret(utils, token_id,
 				    &token, &free_token, prompt_need);
     if (token_result != SASL_OK && token_result != SASL_INTERACT)
 	return token_result;
@@ -799,7 +813,7 @@ static int client_first(client_context_t *text,
 			       NULL, NULL, NULL,
 			       NULL, NULL, NULL);
 	if (r != SASL_OK) goto cleanup;
-	if (token_result == SASL_INTERACT) {
+	if (token_result == SASL_INTERACT && token_id != SASL_CB_PASS) {
 	    /* _plug_make_prompts() only knows the password prompt */
 	    sasl_interact_t *prompt = _plug_find_prompt(prompt_need,
 							SASL_CB_PASS);
@@ -1010,7 +1024,8 @@ static void oauthbearer_client_mech_dispose(void *conn_context,
     utils->free(text);
 }
 
-/* Only offered when the application can supply a token */
+/* Only offered when the application can supply a token, or names the
+   mechanism alone and can supply a password (see have_prompts()) */
 static const unsigned long oauthbearer_client_prompts[] = {
     SASL_CB_AUTHNAME,
     SASL_CB_BEARER_TOKEN,

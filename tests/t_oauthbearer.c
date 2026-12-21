@@ -651,6 +651,83 @@ static int start_both(const sasl_callback_t *cbs, const char *mechlist,
     return r;
 }
 
+/* A client plugin that records the explicit_mech the library gives it */
+static int seen_explicit = -1;
+
+static int t_explicit_new(void *glob_context __attribute__((unused)),
+			  sasl_client_params_t *cparams,
+			  void **conn_context)
+{
+    seen_explicit = cparams->explicit_mech;
+    *conn_context = NULL;
+    return SASL_OK;
+}
+
+static int t_explicit_step(void *conn_context __attribute__((unused)),
+			   sasl_client_params_t *cparams __attribute__((unused)),
+			   const char *serverin __attribute__((unused)),
+			   unsigned serverinlen __attribute__((unused)),
+			   sasl_interact_t **prompt_need __attribute__((unused)),
+			   const char **clientout,
+			   unsigned *clientoutlen,
+			   sasl_out_params_t *oparams __attribute__((unused)))
+{
+    *clientout = "";
+    *clientoutlen = 0;
+    return SASL_CONTINUE;
+}
+
+static const unsigned long t_explicit_prompts[] = { SASL_CB_LIST_END };
+
+static sasl_client_plug_t t_explicit_plug[] = {
+    {
+	"T-EXPLICIT", 0, 0, SASL_FEAT_WANT_CLIENT_FIRST, t_explicit_prompts,
+	NULL, &t_explicit_new, &t_explicit_step, NULL, NULL, NULL, NULL, NULL
+    }
+};
+
+static int t_explicit_init(const sasl_utils_t *utils __attribute__((unused)),
+			   int max_version, int *out_version,
+			   sasl_client_plug_t **pluglist, int *plugcount)
+{
+    if (max_version < SASL_CLIENT_PLUG_VERSION) return SASL_BADVERS;
+    *out_version = SASL_CLIENT_PLUG_VERSION;
+    *pluglist = t_explicit_plug;
+    *plugcount = 1;
+    return SASL_OK;
+}
+
+/* What explicit_mech a plugin sees when started with mechlist */
+static int explicit_for(const char *mechlist)
+{
+    sasl_conn_t *client;
+    const char *out, *mech;
+    unsigned outlen;
+    int r;
+
+    seen_explicit = -1;
+    if (sasl_client_new("imap", "server.example.org", NULL, NULL,
+			NULL, 0, &client) != SASL_OK) {
+	printf("FAIL: sasl_client_new\n");
+	exit(1);
+    }
+    r = sasl_client_start(client, mechlist, NULL, &out, &outlen, &mech);
+    sasl_dispose(&client);
+    return r == SASL_CONTINUE ? seen_explicit : -2;
+}
+
+static void test_explicit_param(void)
+{
+    int r;
+
+    r = sasl_client_add_plugin("texplicit", &t_explicit_init);
+    CHECK("explicit_mech: plugin added", r == SASL_OK);
+    CHECK("explicit_mech: 1 when the mechanism is named alone",
+	  explicit_for("T-EXPLICIT") == 1);
+    CHECK("explicit_mech: 0 when it's chosen from a list",
+	  explicit_for("T-EXPLICIT T-NONESUCH") == 0);
+}
+
 /* An application that names the mechanism alone, but only knows
    passwords: the password is the token */
 static void test_client_explicit(void)
@@ -721,6 +798,7 @@ int main(void)
     test_client();
     test_client_callbacks();
     test_client_explicit();
+    test_explicit_param();
 
     sasl_client_done();
     sasl_server_done();

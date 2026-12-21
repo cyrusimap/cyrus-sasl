@@ -16,6 +16,7 @@ SASL2_4.0 {
         sasl_auxprop_getctx;
         sasl_auxprop_request;
         sasl_auxprop_store;
+        sasl_bearer_validator_add_plugin;
         sasl_canonuser_add_plugin;
         sasl_checkapop;
         sasl_checkpass;

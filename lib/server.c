@@ -317,6 +317,137 @@ int sasl_setpass(sasl_conn_t *conn,
 }
 
 /* local mechanism which disposes of server */
+/* Bearer token validator plugins */
+
+typedef struct bearer_validator_list {
+    sasl_bearer_validator_plug_t *plug;
+    struct bearer_validator_list *next;
+} bearer_validator_list_t;
+
+static bearer_validator_list_t *bearer_validators = NULL;
+
+int sasl_bearer_validator_add_plugin(const char *plugname,
+				     sasl_bearer_validator_init_t *initfunc)
+{
+    int result, out_version;
+    bearer_validator_list_t *new_item;
+    sasl_bearer_validator_plug_t *plug = NULL;
+
+    if (!initfunc) return SASL_BADPARAM;
+
+    result = initfunc(sasl_global_utils, SASL_BEARER_VALIDATOR_PLUG_VERSION,
+		      &out_version, &plug, plugname);
+    if (result == SASL_OK && out_version < SASL_BEARER_VALIDATOR_PLUG_VERSION) {
+	result = SASL_BADVERS;
+    }
+    if (result != SASL_OK) {
+	_sasl_log(NULL, SASL_LOG_ERR, "%s: bearer validator init failed: %s",
+		  plugname ? plugname : "(unnamed)",
+		  sasl_errstring(result, NULL, NULL));
+	return result;
+    }
+
+    /* We require a name and a validate function */
+    if (!plug || !plug->name || !plug->validate) return SASL_BADPROT;
+
+    new_item = sasl_ALLOC(sizeof(bearer_validator_list_t));
+    if (!new_item) return SASL_NOMEM;
+
+    new_item->plug = plug;
+    new_item->next = bearer_validators;
+    bearer_validators = new_item;
+
+    return SASL_OK;
+}
+
+static void bearer_validators_free(void)
+{
+    bearer_validator_list_t *ptr, *ptr_next;
+
+    for (ptr = bearer_validators; ptr; ptr = ptr_next) {
+	ptr_next = ptr->next;
+	if (ptr->plug->validator_free)
+	    ptr->plug->validator_free(ptr->plug->glob_context,
+				      sasl_global_utils);
+	sasl_FREE(ptr);
+    }
+    bearer_validators = NULL;
+}
+
+static void bearer_result_clear(sasl_server_conn_t *s_conn)
+{
+    if (s_conn->bearer_user) sasl_FREE(s_conn->bearer_user);
+    if (s_conn->bearer_status) sasl_FREE(s_conn->bearer_status);
+    if (s_conn->bearer_scope) sasl_FREE(s_conn->bearer_scope);
+    s_conn->bearer_user = s_conn->bearer_status = s_conn->bearer_scope = NULL;
+}
+
+/* A sasl_server_bearer_t that hands the token to a validator plugin */
+static int bearer_validate(sasl_conn_t *conn, void *context,
+			   const sasl_bearer_request_t *req,
+			   sasl_bearer_result_t *res)
+{
+    sasl_server_conn_t *s_conn = (sasl_server_conn_t *) conn;
+    sasl_bearer_validator_plug_t *plug = (sasl_bearer_validator_plug_t *) context;
+    int r, copied = SASL_OK;
+
+    bearer_result_clear(s_conn);
+
+    r = plug->validate(plug->glob_context, s_conn->sparams, req, res);
+
+    /* Keep copies, so that the plugin can free its own now */
+    if (res->user)
+	copied = _sasl_strdup(res->user, &s_conn->bearer_user, NULL);
+    if (copied == SASL_OK && res->status)
+	copied = _sasl_strdup(res->status, &s_conn->bearer_status, NULL);
+    if (copied == SASL_OK && res->scope)
+	copied = _sasl_strdup(res->scope, &s_conn->bearer_scope, NULL);
+    if (plug->result_free)
+	plug->result_free(plug->glob_context, s_conn->sparams, res);
+    res->user = s_conn->bearer_user;
+    res->status = s_conn->bearer_status;
+    res->scope = s_conn->bearer_scope;
+
+    if (copied != SASL_OK) {
+	bearer_result_clear(s_conn);
+	res->user = res->status = res->scope = NULL;
+	MEMERROR(conn);
+	return SASL_NOMEM;
+    }
+    return r;
+}
+
+/* The default SASL_CB_SERVER_BEARER: the validator the bearer_validator
+   option names.  SASL_FAIL if there's none, so that the bearer-token
+   mechanisms aren't offered. */
+int _sasl_bearer_validator_callback(sasl_conn_t *conn,
+				    sasl_callback_ft *pproc,
+				    void **pcontext)
+{
+    sasl_getopt_t *getopt;
+    void *context;
+    const char *name = NULL;
+    bearer_validator_list_t *ptr;
+
+    if (_sasl_getcallback(conn, SASL_CB_GETOPT, (sasl_callback_ft *) &getopt,
+			  &context) != SASL_OK) {
+	return SASL_FAIL;
+    }
+    getopt(context, NULL, "bearer_validator", &name, NULL);
+    if (!name || !*name) return SASL_FAIL;
+
+    for (ptr = bearer_validators; ptr; ptr = ptr->next) {
+	if (!strcasecmp(ptr->plug->name, name)) {
+	    *pproc = SASL_CB_PROC(&bearer_validate);
+	    *pcontext = ptr->plug;
+	    return SASL_OK;
+	}
+    }
+
+    _sasl_log(conn, SASL_LOG_ERR, "bearer_validator %s isn't loaded", name);
+    return SASL_FAIL;
+}
+
 static void server_dispose(sasl_conn_t *pconn)
 {
     sasl_server_conn_t *s_conn=  (sasl_server_conn_t *) pconn;
@@ -345,6 +476,8 @@ static void server_dispose(sasl_conn_t *pconn)
 	s_conn->mech_contexts = NULL;
     }
   
+    bearer_result_clear(s_conn);
+
     /* sparams can be missing when sasl_server_new() failed. */
     if (s_conn->sparams) {
 	_sasl_free_utils(&s_conn->sparams->utils);
@@ -601,6 +734,8 @@ static int server_done(void) {
 
   /* Free the auxprop plugins */
   _sasl_auxprop_free();
+
+  bearer_validators_free();
 
   global_callbacks.callbacks = NULL;
   global_callbacks.appname = NULL;
@@ -920,6 +1055,13 @@ static int server_canonuser_add_plugin_ep(const char *plugname,
 				     (sasl_canonuser_init_t *)entry_point);
 }
 
+static int server_bearer_validator_add_plugin_ep(const char *plugname,
+						 void *entry_point)
+{
+    return sasl_bearer_validator_add_plugin(plugname,
+				(sasl_bearer_validator_init_t *)entry_point);
+}
+
 /* Called with the init lock held, when the server side isn't active. */
 static int server_init(const sasl_callback_t *callbacks,
 		       const char *appname)
@@ -936,6 +1078,7 @@ static int server_init(const sasl_callback_t *callbacks,
 	{ "sasl_server_plug_init", server_add_plugin_ep },
 	{ "sasl_auxprop_plug_init", server_auxprop_add_plugin_ep },
 	{ "sasl_canonuser_init", server_canonuser_add_plugin_ep },
+	{ "sasl_bearer_validator_init", server_bearer_validator_add_plugin_ep },
 	{ NULL, NULL }
     };
 

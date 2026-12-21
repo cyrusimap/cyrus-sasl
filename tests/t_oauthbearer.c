@@ -84,6 +84,69 @@ static int t_oauthbearer(sasl_conn_t *conn __attribute__((unused)),
 
 static const char *plugindir;
 
+/* The bearer_validator option, if set */
+static const char *validator_opt = NULL;
+
+/* What the validator plugin saw last, and whether its strings are freed */
+static struct {
+    int called;
+    char mech[32];
+    int freed;
+} vseen;
+
+/* A validator plugin.  Its tokens: "vgood" is carol's; "vscoped" lacks a
+   scope; anything else is invalid.  Its strings are allocated, and freed
+   by result_free, so the library must use copies of them. */
+static int t_validate(void *glob_context __attribute__((unused)),
+		      sasl_server_params_t *sparams __attribute__((unused)),
+		      const sasl_bearer_request_t *req,
+		      sasl_bearer_result_t *res)
+{
+    memset(&vseen, 0, sizeof(vseen));
+    vseen.called = 1;
+    snprintf(vseen.mech, sizeof(vseen.mech), "%s", req->mech);
+
+    if (!strcmp(req->token, "vgood")) {
+	res->user = strdup("carol");
+	return res->user ? SASL_OK : SASL_NOMEM;
+    }
+    if (!strcmp(req->token, "vscoped")) {
+	res->status = strdup("insufficient_scope");
+	res->scope = strdup("calendar");
+    }
+    return SASL_BADAUTH;
+}
+
+static void t_result_free(void *glob_context __attribute__((unused)),
+			  sasl_server_params_t *sparams __attribute__((unused)),
+			  sasl_bearer_result_t *res)
+{
+    /* scribble over them first, so that using them shows */
+    if (res->user) memset((char *) res->user, 'X', strlen(res->user));
+    if (res->status) memset((char *) res->status, 'X', strlen(res->status));
+    if (res->scope) memset((char *) res->scope, 'X', strlen(res->scope));
+    free((char *) res->user);
+    free((char *) res->status);
+    free((char *) res->scope);
+    res->user = res->status = res->scope = NULL;
+    vseen.freed = 1;
+}
+
+static sasl_bearer_validator_plug_t t_validator = {
+    0, 0, NULL, "testval", NULL, &t_validate, &t_result_free, NULL, NULL
+};
+
+static int t_validator_init(const sasl_utils_t *utils __attribute__((unused)),
+			    int max_version, int *out_version,
+			    sasl_bearer_validator_plug_t **plug,
+			    const char *plugname __attribute__((unused)))
+{
+    if (max_version < SASL_BEARER_VALIDATOR_PLUG_VERSION) return SASL_BADVERS;
+    *out_version = SASL_BEARER_VALIDATOR_PLUG_VERSION;
+    *plug = &t_validator;
+    return SASL_OK;
+}
+
 static int t_getpath(void *context __attribute__((unused)),
 		     const char **path)
 {
@@ -100,6 +163,8 @@ static int t_getopt(void *context __attribute__((unused)),
 	*result = "https://sso.example.org/.well-known/openid-configuration";
     } else if (!strcmp(option, "log_level")) {
 	*result = "0";
+    } else if (!strcmp(option, "bearer_validator") && validator_opt) {
+	*result = validator_opt;
     } else {
 	return SASL_FAIL;
     }
@@ -586,6 +651,66 @@ static void test_client_callbacks(void)
     sasl_dispose(&client);
 }
 
+static void test_validator(void)
+{
+    sasl_conn_t *conn;
+    const char *out, *user;
+    unsigned outlen;
+    int r;
+
+    r = sasl_bearer_validator_add_plugin("testval", &t_validator_init);
+    CHECK("validator: added", r == SASL_OK);
+
+    validator_opt = "nosuch";
+    conn = new_server(0, 0, 0);
+    CHECK("validator: not offered when the named one isn't loaded",
+	  !offered(conn));
+    sasl_dispose(&conn);
+
+    validator_opt = "testval";
+    conn = new_server(0, 0, 0);
+    CHECK("validator: offered without the callback", offered(conn));
+    r = server_start(conn, MSG("n,,\001auth=Bearer vgood\001\001"),
+		     &out, &outlen);
+    CHECK("validator: good token", r == SASL_OK && vseen.called);
+    CHECK("validator: request names OAUTHBEARER",
+	  !strcmp(vseen.mech, "OAUTHBEARER"));
+    CHECK("validator: its strings were freed", vseen.freed);
+    user = NULL;
+    sasl_getprop(conn, SASL_USERNAME, (const void **) &user);
+    CHECK("validator: user is carol", user && !strcmp(user, "carol"));
+    sasl_dispose(&conn);
+
+    conn = new_server(0, 0, 0);
+    r = server_start(conn, MSG("n,,\001auth=Bearer vscoped\001\001"),
+		     &out, &outlen);
+    CHECK("validator: rejected token gets the error with copied strings",
+	  r == SASL_CONTINUE && vseen.freed && out &&
+	  strstr(out, "\"status\":\"insufficient_scope\"") &&
+	  strstr(out, "\"scope\":\"calendar\""));
+    sasl_dispose(&conn);
+
+    conn = new_server(0, 0, 0);
+    CHECK("validator: XOAUTH2 offered", offered_mech(conn, "XOAUTH2"));
+    r = server_start_mech(conn, "XOAUTH2",
+			  MSG("user=carol\001auth=Bearer vgood\001\001"),
+			  &out, &outlen);
+    CHECK("validator: XOAUTH2 good token", r == SASL_OK);
+    CHECK("validator: request names XOAUTH2", !strcmp(vseen.mech, "XOAUTH2"));
+    sasl_dispose(&conn);
+
+    /* the application's callback wins */
+    conn = new_server(1, 0, 0);
+    memset(&vseen, 0, sizeof(vseen));
+    r = server_start(conn, MSG("n,,\001auth=Bearer good\001\001"),
+		     &out, &outlen);
+    CHECK("validator: the application's callback is used instead",
+	  r == SASL_OK && seen.called && !vseen.called);
+    sasl_dispose(&conn);
+
+    validator_opt = NULL;
+}
+
 int main(void)
 {
     int r;
@@ -605,6 +730,7 @@ int main(void)
     }
 
     test_offered();
+    test_validator();
     test_server();
     test_malformed();
     test_xoauth2();

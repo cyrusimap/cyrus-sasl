@@ -345,3 +345,25 @@ member of the ``sasl_auxprop_plug_t``.  This is called
 just after canonicalization of the username, with the canonicalized
 username.  It can then do whatever lookups are necessary for any
 of the requested auxiliary properties.
+
+Bearer Token Validator Plugins
+==============================
+
+A bearer token validator checks the tokens that clients send with
+bearer-token mechanisms, such as OAUTHBEARER and XOAUTH2, for servers
+whose application doesn't register a ``SASL_CB_SERVER_BEARER``
+callback.  The mechanism plugins speak the protocol; the validator only
+decides whether a token is good, and for whom.  The ``bearer_validator``
+option names the one to use.
+
+Validator plugins need to export the ``sasl_bearer_validator_init``
+function and pass back a ``sasl_bearer_validator_plug_t`` from
+``saslplug.h``.  Its ``name`` is what the ``bearer_validator`` option
+gives, and ``validate`` is required.  ``validate`` gets the request and
+fills in the result as :saslman:`sasl_server_bearer_t(3)` describes,
+with the connection's ``sasl_server_params_t``, whose ``utils`` give its
+options, errors and logging.
+
+The library copies the result's strings when ``validate`` returns, and
+then calls ``result_free``, if set, so that the plugin can free any it
+allocated.

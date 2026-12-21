@@ -961,6 +961,71 @@ LIBSASL_API int auxprop_plugin_info (const char *mech_list,
 	auxprop_info_callback_t *info_cb,
 	void *info_cb_rock);
 
+/********************************
+ * Bearer Token Validator Plugins
+ ********************************/
+
+/* A bearer token validator checks the tokens of bearer-token mechanisms,
+ * such as OAUTHBEARER and XOAUTH2, for servers that don't register a
+ * SASL_CB_SERVER_BEARER callback.  The "bearer_validator" option names
+ * the one to use; without it, none is used.
+ */
+typedef struct sasl_bearer_validator_plug {
+    /* optional features of plugin (none defined yet, set to 0) */
+    int features;
+
+    /* spare integer, must be set to 0 */
+    int spare_int1;
+
+    /* global state for plugin */
+    void *glob_context;
+
+    /* name of the validator, as the bearer_validator option gives it */
+    const char *name;
+
+    /* free global state for plugin (OPTIONAL) */
+    void (*validator_free)(void *glob_context, const sasl_utils_t *utils);
+
+    /* check a token, as a sasl_server_bearer_t callback does (REQUIRED)
+     *  sparams -- the connection's parameters: sparams->utils for its
+     *             options (getopt), errors and logging
+     *  req     -- what the client sent
+     *  res     -- (out) the verdict
+     * The library copies res's strings when validate returns, and then
+     * calls result_free, if set, so that the plugin can free them.
+     * returns as sasl_server_bearer_t does.
+     */
+    int (*validate)(void *glob_context,
+		    sasl_server_params_t *sparams,
+		    const sasl_bearer_request_t *req,
+		    sasl_bearer_result_t *res);
+
+    /* free res's strings after the library has copied them (OPTIONAL) */
+    void (*result_free)(void *glob_context,
+			sasl_server_params_t *sparams,
+			sasl_bearer_result_t *res);
+
+    /* for additions which don't require a version upgrade; set to 0 */
+    int (*spare_fptr1)(void);
+    int (*spare_fptr2)(void);
+} sasl_bearer_validator_plug_t;
+
+#define SASL_BEARER_VALIDATOR_PLUG_VERSION 1
+
+/* default name for validator plugin entry point is
+ * "sasl_bearer_validator_init"; similar to sasl_auxprop_init_t
+ */
+typedef int sasl_bearer_validator_init_t(const sasl_utils_t *utils,
+					 int max_version,
+					 int *out_version,
+					 sasl_bearer_validator_plug_t **plug,
+					 const char *plugname);
+
+/* add a bearer token validator plug-in
+ */
+LIBSASL_API int sasl_bearer_validator_add_plugin(const char *plugname,
+				sasl_bearer_validator_init_t *initfunc);
+
 #ifdef __cplusplus
 }
 #endif

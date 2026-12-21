@@ -30,7 +30,8 @@ Description
     (:rfc:`7628`) or XOAUTH2.  How is up to the application: verify a signed JWT, ask
     the authorization server (:rfc:`7662`), or look the token up.
     Register it as ``SASL_CB_SERVER_BEARER``.  A server without it
-    offers none of these mechanisms.
+    uses the validator plugin that the ``bearer_validator`` option
+    names, and without either, offers none of these mechanisms.
 
     :param conn: is the SASL connection context
 

@@ -334,6 +334,17 @@ stored.  The slapd.conf will need to map these usernames to LDAP DNs:
 OAUTHBEARER
 ===========
 
+.. option:: bearer_validator [<plugin name>]
+
+   Name of the bearer token validator plugin that checks OAUTHBEARER and
+   XOAUTH2 tokens for applications that don't check them themselves.
+   An application that registers a ``SASL_CB_SERVER_BEARER`` callback
+   (see :saslman:`sasl_server_bearer_t(3)`) checks its own, and this
+   option doesn't apply to it.  The plugin may have options of its own.
+
+   Default: none.  Without a validator or the application's callback,
+   the server doesn't offer OAUTHBEARER or XOAUTH2.
+
 .. option:: oauthbearer_openid_configuration [<URL>]
 
    URL of the authorization server's OpenID Connect discovery document,

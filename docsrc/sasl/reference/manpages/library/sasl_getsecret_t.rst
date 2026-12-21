@@ -36,9 +36,9 @@ Description
     :param conn: is the SASL connection context
     :param context: is the context from the callback structure
     :param id: is the callback id: SASL_CB_PASS for a password, or
-        SASL_CB_OAUTHBEARER_TOKEN for the OAuth 2.0 bearer token the
+        SASL_CB_BEARER_TOKEN for the OAuth 2.0 bearer token the
         OAUTHBEARER and XOAUTH2 mechanisms send.  The mechanisms are
-        only chosen when the application offers SASL_CB_OAUTHBEARER_TOKEN.
+        only chosen when the application offers SASL_CB_BEARER_TOKEN.
         New in SASL 2.2.0.
     :param psecret: is set to the secret
 

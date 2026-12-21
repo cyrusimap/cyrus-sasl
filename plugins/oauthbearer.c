@@ -43,9 +43,9 @@
  */
 
 /* The server hands the token to the application's
- * SASL_CB_SERVER_OAUTHBEARER callback, and doesn't offer the mechanisms
+ * SASL_CB_SERVER_BEARER callback, and doesn't offer the mechanisms
  * without one.  The client sends the token it gets from
- * SASL_CB_OAUTHBEARER_TOKEN, and isn't chosen without one.
+ * SASL_CB_BEARER_TOKEN, and isn't chosen without one.
  *
  * XOAUTH2 is Google's older form of OAUTHBEARER, which Gmail and
  * Microsoft 365 also accept: "user=" name ^A "auth=Bearer " token ^A ^A,
@@ -136,7 +136,7 @@ typedef struct server_context {
     int state;			/* 0: start, 1: sent an error */
     char *msg;			/* copy of the client's message, split up */
     unsigned msglen;
-    sasl_oauthbearer_kvpair_t *kvpairs;
+    sasl_bearer_kvpair_t *kvpairs;
     char *out_buf;
     unsigned out_buf_len;
 } server_context_t;
@@ -165,7 +165,7 @@ static int decode_saslname(char *s)
 static int parse_client_message(server_context_t *text,
 				const sasl_utils_t *utils,
 				const char *clientin, unsigned clientinlen,
-				sasl_oauthbearer_request_t *req)
+				sasl_bearer_request_t *req)
 {
     char *p, *end, *authzid = NULL, *auth = NULL, *host = NULL, *port = NULL;
     unsigned npairs = 0, nother = 0, i;
@@ -347,7 +347,7 @@ static int append_json_string(const sasl_utils_t *utils, char **buf,
 
 /* Build the RFC 7628 section 3.2.2 error challenge */
 static int make_error(server_context_t *text, sasl_server_params_t *params,
-		      const sasl_oauthbearer_result_t *res, unsigned *outlen)
+		      const sasl_bearer_result_t *res, unsigned *outlen)
 {
     const sasl_utils_t *utils = params->utils;
     const char *status = res->status ? res->status : "invalid_token";
@@ -388,7 +388,7 @@ static int make_error(server_context_t *text, sasl_server_params_t *params,
 static int parse_xoauth2_message(server_context_t *text,
 				 const sasl_utils_t *utils,
 				 const char *clientin, unsigned clientinlen,
-				 sasl_oauthbearer_request_t *req)
+				 sasl_bearer_request_t *req)
 {
     char *p, *user, *auth;
 
@@ -453,7 +453,7 @@ static int parse_xoauth2_message(server_context_t *text,
  * RFC 6750 section 3.1 gives the error */
 static int make_xoauth2_error(server_context_t *text,
 			      sasl_server_params_t *params,
-			      const sasl_oauthbearer_result_t *res,
+			      const sasl_bearer_result_t *res,
 			      unsigned *outlen)
 {
     const sasl_utils_t *utils = params->utils;
@@ -516,10 +516,10 @@ static int oauthbearer_server_mech_step(void *conn_context,
 {
     server_context_t *text = (server_context_t *) conn_context;
     const sasl_utils_t *utils = params->utils;
-    sasl_server_oauthbearer_t *cb = NULL;
+    sasl_server_bearer_t *cb = NULL;
     void *cb_context;
-    sasl_oauthbearer_request_t req;
-    sasl_oauthbearer_result_t res;
+    sasl_bearer_request_t req;
+    sasl_bearer_result_t res;
     unsigned flags;
     int r;
 
@@ -542,17 +542,18 @@ static int oauthbearer_server_mech_step(void *conn_context,
 	return SASL_BADAUTH;
     }
 
-    if (utils->getcallback(utils->conn, SASL_CB_SERVER_OAUTHBEARER,
+    if (utils->getcallback(utils->conn, SASL_CB_SERVER_BEARER,
 			   (sasl_callback_ft *) &cb, &cb_context) != SASL_OK
 	|| !cb) {
 	utils->seterror(utils->conn, 0,
-			"%s needs a SASL_CB_SERVER_OAUTHBEARER callback",
+			"%s needs a SASL_CB_SERVER_BEARER callback",
 			text->mech->name);
 	return SASL_NOMECH;
     }
 
     memset(&req, 0, sizeof(req));
     req.size = sizeof(req);
+    req.mech = text->mech->name;
     if (text->mech->xoauth2) {
 	r = parse_xoauth2_message(text, utils, clientin, clientinlen, &req);
     } else {
@@ -636,11 +637,11 @@ static int oauthbearer_server_mech_avail(void *glob_context __attribute__((unuse
 					 sasl_server_params_t *sparams,
 					 void **conn_context __attribute__((unused)))
 {
-    sasl_server_oauthbearer_t *cb = NULL;
+    sasl_server_bearer_t *cb = NULL;
     void *cb_context;
 
     if (sparams->utils->getcallback(sparams->utils->conn,
-				    SASL_CB_SERVER_OAUTHBEARER,
+				    SASL_CB_SERVER_BEARER,
 				    (sasl_callback_ft *) &cb,
 				    &cb_context) != SASL_OK || !cb) {
 	return SASL_NOMECH;
@@ -773,7 +774,7 @@ static int client_first(client_context_t *text,
 	if (user_result != SASL_OK && user_result != SASL_INTERACT)
 	    return user_result;
     }
-    token_result = _plug_get_secret(utils, SASL_CB_OAUTHBEARER_TOKEN,
+    token_result = _plug_get_secret(utils, SASL_CB_BEARER_TOKEN,
 				    &token, &free_token, prompt_need);
     if (token_result != SASL_OK && token_result != SASL_INTERACT)
 	return token_result;
@@ -803,7 +804,7 @@ static int client_first(client_context_t *text,
 	    sasl_interact_t *prompt = _plug_find_prompt(prompt_need,
 							SASL_CB_PASS);
 
-	    prompt->id = SASL_CB_OAUTHBEARER_TOKEN;
+	    prompt->id = SASL_CB_BEARER_TOKEN;
 	    prompt->challenge = "OAuth bearer token";
 	}
 	return SASL_INTERACT;
@@ -1012,7 +1013,7 @@ static void oauthbearer_client_mech_dispose(void *conn_context,
 /* Only offered when the application can supply a token */
 static const unsigned long oauthbearer_client_prompts[] = {
     SASL_CB_AUTHNAME,
-    SASL_CB_OAUTHBEARER_TOKEN,
+    SASL_CB_BEARER_TOKEN,
     SASL_CB_LIST_END
 };
 

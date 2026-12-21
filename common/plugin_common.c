@@ -387,7 +387,7 @@ int _plug_get_password(const sasl_utils_t *utils, sasl_secret_t **password,
 /*
  * Get the sasl_secret_t given by the prompt or the callback with this
  * id: SASL_CB_PASS or another sasl_getsecret_t, such as
- * SASL_CB_OAUTHBEARER_TOKEN.
+ * SASL_CB_BEARER_TOKEN.
  */
 int _plug_get_secret(const sasl_utils_t *utils, unsigned int id,
 		     sasl_secret_t **password, unsigned int *iscopy,

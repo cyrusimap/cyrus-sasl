@@ -1,7 +1,7 @@
 /* The OAUTHBEARER (RFC 7628) and XOAUTH2 mechanisms.
  *
  * The server is driven with raw client messages, to check the parsers
- * and what the SASL_CB_SERVER_OAUTHBEARER callback sees and returns.
+ * and what the SASL_CB_SERVER_BEARER callback sees and returns.
  * Then the client and server run full exchanges, for a good token and a
  * bad one.
  *
@@ -30,6 +30,7 @@ static int failures = 0;
 /* What the callback saw last */
 static struct {
     int called;
+    char mech[32];
     char authzid[64];
     int have_authzid;
     char token[64];
@@ -43,13 +44,14 @@ static struct {
    "scoped" lacks a scope; anything else is invalid. */
 static int t_oauthbearer(sasl_conn_t *conn __attribute__((unused)),
 			 void *context __attribute__((unused)),
-			 const sasl_oauthbearer_request_t *req,
-			 sasl_oauthbearer_result_t *res)
+			 const sasl_bearer_request_t *req,
+			 sasl_bearer_result_t *res)
 {
-    const sasl_oauthbearer_kvpair_t *kv;
+    const sasl_bearer_kvpair_t *kv;
 
     memset(&seen, 0, sizeof(seen));
     seen.called = 1;
+    if (req->mech) snprintf(seen.mech, sizeof(seen.mech), "%s", req->mech);
     if (req->authzid) {
 	seen.have_authzid = 1;
 	snprintf(seen.authzid, sizeof(seen.authzid), "%s", req->authzid);
@@ -58,7 +60,7 @@ static int t_oauthbearer(sasl_conn_t *conn __attribute__((unused)),
     seen.tokenlen = req->tokenlen;
     if (req->host) snprintf(seen.host, sizeof(seen.host), "%s", req->host);
     seen.port = req->port;
-    if (SASL_HAS_MEMBER(sasl_oauthbearer_request_t, req, kvpairs)) {
+    if (SASL_HAS_MEMBER(sasl_bearer_request_t, req, kvpairs)) {
 	for (kv = req->kvpairs; kv->key; kv++) {
 	    size_t n = strlen(seen.kvpairs);
 	    snprintf(seen.kvpairs + n, sizeof(seen.kvpairs) - n, "%s=%s;",
@@ -112,7 +114,7 @@ static const sasl_callback_t global_callbacks[] = {
 };
 
 static const sasl_callback_t server_callbacks[] = {
-    { SASL_CB_SERVER_OAUTHBEARER, SASL_CB_PROC(&t_oauthbearer), NULL },
+    { SASL_CB_SERVER_BEARER, SASL_CB_PROC(&t_oauthbearer), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 
@@ -205,6 +207,7 @@ static void test_server(void)
 			       "port=143\001auth=Bearer good\001\001"),
 		     &out, &outlen);
     CHECK("good token", r == SASL_OK);
+    CHECK("request names OAUTHBEARER", !strcmp(seen.mech, "OAUTHBEARER"));
     CHECK("callback sees the authzid",
 	  seen.have_authzid && !strcmp(seen.authzid, "alice"));
     CHECK("callback sees the token",
@@ -306,6 +309,7 @@ static void test_xoauth2(void)
 			  MSG("user=alice\001auth=Bearer good\001\001"),
 			  &out, &outlen);
     CHECK("xoauth2: good token", r == SASL_OK);
+    CHECK("xoauth2: request names XOAUTH2", !strcmp(seen.mech, "XOAUTH2"));
     CHECK("xoauth2: user is passed as the authzid",
 	  seen.have_authzid && !strcmp(seen.authzid, "alice") &&
 	  !strcmp(seen.token, "good") && !seen.host[0] && seen.port == 0 &&
@@ -440,7 +444,7 @@ static int t_getsecret(sasl_conn_t *conn __attribute__((unused)),
 
     /* the password must never be sent as the token */
     if (id == SASL_CB_PASS) value = "password";
-    else if (id == SASL_CB_OAUTHBEARER_TOKEN) value = client_token;
+    else if (id == SASL_CB_BEARER_TOKEN) value = client_token;
     else return SASL_FAIL;
     secret.s.len = (unsigned long) strlen(value);
     memcpy(secret.s.data, value, secret.s.len + 1);
@@ -452,7 +456,7 @@ static int t_getsecret(sasl_conn_t *conn __attribute__((unused)),
 static const sasl_callback_t client_callbacks[] = {
     { SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
     { SASL_CB_PASS, SASL_CB_PROC(&t_getsecret), NULL },
-    { SASL_CB_OAUTHBEARER_TOKEN, SASL_CB_PROC(&t_getsecret), NULL },
+    { SASL_CB_BEARER_TOKEN, SASL_CB_PROC(&t_getsecret), NULL },
     { SASL_CB_LIST_END, NULL, NULL }
 };
 
@@ -535,7 +539,7 @@ static void test_client_callbacks(void)
     };
     static const sasl_callback_t interact[] = {
 	{ SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
-	{ SASL_CB_OAUTHBEARER_TOKEN, NULL, NULL },
+	{ SASL_CB_BEARER_TOKEN, NULL, NULL },
 	{ SASL_CB_LIST_END, NULL, NULL }
     };
     sasl_conn_t *client, *server;
@@ -564,10 +568,10 @@ static void test_client_callbacks(void)
 			  &out, &outlen, &mech);
     CHECK("client: prompts for the token",
 	  r == SASL_INTERACT && prompts &&
-	  prompts[0].id == SASL_CB_OAUTHBEARER_TOKEN &&
+	  prompts[0].id == SASL_CB_BEARER_TOKEN &&
 	  prompts[1].id == SASL_CB_LIST_END);
     if (r == SASL_INTERACT && prompts &&
-	prompts[0].id == SASL_CB_OAUTHBEARER_TOKEN) {
+	prompts[0].id == SASL_CB_BEARER_TOKEN) {
 	prompts[0].result = "good";
 	prompts[0].len = 4;
 	r = sasl_client_start(client, "OAUTHBEARER", &prompts,

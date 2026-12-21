@@ -90,7 +90,11 @@ The client takes the token from the ``SASL_CB_BEARER_TOKEN``
 callback, a :saslman:`sasl_getsecret_t(3)`, and doesn't choose
 OAUTHBEARER unless the application offers it.  So an application can
 offer a password (``SASL_CB_PASS``) and a token at once, and each
-mechanism gets the right one.  The server hands it to the
+mechanism gets the right one.  An application that names OAUTHBEARER
+alone in :saslman:`sasl_client_start(3)`, such as a client given the
+mechanism to use on its command line, but has no token callback, sends
+its password as the token: whoever chose the mechanism gave a token
+where the application asks for a password.  The server hands it to the
 application's ``SASL_CB_SERVER_BEARER`` callback (see
 :saslman:`sasl_server_bearer_t(3)`), and doesn't offer OAUTHBEARER
 without one.  When the token is rejected, the client

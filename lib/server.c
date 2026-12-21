@@ -1258,17 +1258,17 @@ int sasl_server_new(const char *service,
 	  /* find end of current mech name */
 	  for (cp = mlist; *cp && !isspace((int) *cp); cp++);
 
-	  /* search for mech name in loaded plugins */
+	  /* add every loaded plugin with this mech name: several plugins
+	     can provide one mechanism */
 	  for (mptr = mechlist->mech_list; mptr; mptr = mptr->next) {
 	      const sasl_server_plug_t *plug = mptr->m.plug;
+	      mechanism_t *new;
 
-	      if (_sasl_is_equal_mech(mlist, plug->mech_name, (size_t) (cp - mlist), &plus)) {
-		  /* found a match */
-		  break;
+	      if (!_sasl_is_equal_mech(mlist, plug->mech_name, (size_t) (cp - mlist), &plus)) {
+		  continue;
 	      }
-	  }
-	  if (mptr) {
-	      mechanism_t *new = sasl_ALLOC(sizeof(mechanism_t));
+
+	      new = sasl_ALLOC(sizeof(mechanism_t));
 	      if (!new) {
 		  result = SASL_NOMEM;
 		  goto done_error;
@@ -1320,6 +1320,25 @@ int sasl_server_new(const char *service,
  * We also have to look at the security properties and make sure
  * that this mechanism has everything we want.
  */
+static int mech_permitted(sasl_conn_t *conn,
+			  mechanism_t *mech);
+
+/* Whether a plugin before mech in list provides the same mechanism and
+ * may be used, so that mech's name is already in the list we give out */
+static int listed_already(sasl_conn_t *conn, mechanism_t *list,
+			  mechanism_t *mech)
+{
+    mechanism_t *p;
+
+    for (p = list; p && p != mech; p = p->next) {
+	if (!strcasecmp(p->m.plug->mech_name, mech->m.plug->mech_name)
+	    && mech_permitted(conn, p) == SASL_OK) {
+	    return 1;
+	}
+    }
+    return 0;
+}
+
 static int mech_permitted(sasl_conn_t *conn,
 			  mechanism_t *mech)
 {
@@ -1530,9 +1549,9 @@ int sasl_server_start(sasl_conn_t *conn,
     sasl_server_conn_t *s_conn=(sasl_server_conn_t *) conn;
     int result;
     context_list_t *cur, **prev;
-    mechanism_t *m;
+    mechanism_t *m, *cand;
     size_t mech_len;
-    int plus = 0;
+    int plus = 0, found;
 
     if (server_active()==0) return SASL_NOTINIT;
 
@@ -1545,29 +1564,41 @@ int sasl_server_start(sasl_conn_t *conn,
     if (serverout) *serverout = NULL;
     if (serveroutlen) *serveroutlen = 0;
 
-    /* make sure mech is valid mechanism
-       if not return appropriate error */
-    m = s_conn->mech_list;
+    /* make sure mech is valid mechanism, and that we're willing to use
+       it; if not return appropriate error */
     mech_len = strlen(mech);
+    result = SASL_NOMECH;
+    found = 0;
+    m = NULL;
 
-    while (m != NULL) {
-	if (_sasl_is_equal_mech(mech, m->m.plug->mech_name, mech_len, &plus)) {
-	    break;
+    for (cand = s_conn->mech_list; cand; cand = cand->next) {
+	int r;
+
+	if (!_sasl_is_equal_mech(mech, cand->m.plug->mech_name, mech_len,
+				 &plus)) {
+	    continue;
 	}
-
-	m = m->next;
+	found = 1;
+	r = mech_permitted(conn, cand);
+	if (r != SASL_OK) {
+	    if (!m) result = r;
+	    continue;
+	}
+	/* Several plugins can provide one mechanism: use the one whose
+	   plugin name sorts first, of those this connection may use. */
+	if (!m || strcmp(cand->m.plugname, m->m.plugname) < 0) m = cand;
     }
-  
-    if (m == NULL) {
+
+    if (!found) {
 	sasl_seterror(conn, 0, "Couldn't find mech %s", mech);
 	result = SASL_NOMECH;
 	goto done;
     }
-
-    /* Make sure that we're willing to use this mech */
-    if ((result = mech_permitted(conn, m)) != SASL_OK) {
+    if (!m) {
+	/* mech_permitted() set the error */
 	goto done;
     }
+    result = SASL_OK;
 
     if (m->m.condition == SASL_CONTINUE) {
 	sasl_server_plug_init_t *entry_point = NULL;
@@ -1965,7 +1996,8 @@ int _sasl_server_listmech(sasl_conn_t *conn,
   /* make list */
   for (lup = 0; lup < s_conn->mech_length; lup++) {
       /* currently, we don't use the "user" parameter for anything */
-      if (mech_permitted(conn, listptr) == SASL_OK) {
+      if (mech_permitted(conn, listptr) == SASL_OK
+	  && !listed_already(conn, s_conn->mech_list, listptr)) {
 
           /*
            * If the server would never succeed in the authentication of

@@ -64,7 +64,7 @@ sasl_getsimple_t
 
 :saslman:`sasl_getsecret_t(3)`
        Get authentication secret: a password (SASL_CB_PASS), or an
-       OAuth 2.0 bearer token (SASL_CB_OAUTHBEARER_TOKEN, new in SASL
+       OAuth 2.0 bearer token (SASL_CB_BEARER_TOKEN, new in SASL
        2.2.0)
 
 :saslman:`sasl_chalprompt_t(3)`
@@ -85,7 +85,7 @@ sasl_server_userdb_checkpass_t
 sasl_server_userdb_setpass_t
         set plaintext password
 
-:saslman:`sasl_server_oauthbearer_t(3)`
+:saslman:`sasl_server_bearer_t(3)`
         validate an OAuth 2.0 bearer token (OAUTHBEARER, XOAUTH2).
         New in SASL 2.2.0.
 
@@ -115,4 +115,4 @@ See Also
 :saslman:`sasl_getsecret_t(3)`, :saslman:`sasl_chalprompt_t(3)`,
 :saslman:`sasl_getrealm_t(3)`, :saslman:`sasl_server_userdb_checkpass_t(3)`,
 :saslman:`sasl_server_userdb_setpass_t(3)`,
-:saslman:`sasl_server_oauthbearer_t(3)`
+:saslman:`sasl_server_bearer_t(3)`

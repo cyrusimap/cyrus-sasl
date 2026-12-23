@@ -1,5 +1,3 @@
-:orphan:
-
 .. saslman:: CMDNAME(3)
 
 .. _sasl-reference-manpages-library-CMD:

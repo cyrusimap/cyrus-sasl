@@ -358,6 +358,13 @@ extern int _is_sasl_server_active(void);
     ((int)InterlockedCompareExchange((volatile LONG *)(p), 0, 0))
 #define _sasl_atomic_store(p, v) \
     ((void)InterlockedExchange((volatile LONG *)(p), (LONG)(v)))
+#elif (defined(__HP_cc) || defined(__HP_aCC)) && defined(__ia64)
+/* aCC's default volatile ordering emits ld.acq/st.rel on IA-64.
+   This is not valid with +Ovolatile=unordered. */
+#define _sasl_atomic_load(p) \
+    (*(const volatile int *)(p))
+#define _sasl_atomic_store(p, v) \
+    ((void)(*(volatile int *)(p) = (v)))
 #else
 #define _sasl_atomic_load(p)     __atomic_load_n((p), __ATOMIC_ACQUIRE)
 #define _sasl_atomic_store(p, v) __atomic_store_n((p), (v), __ATOMIC_RELEASE)

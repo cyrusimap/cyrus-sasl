@@ -62,8 +62,10 @@ Client-only Callbacks
 sasl_getsimple_t
        Get user/language list
 
-sasl_getsecret_t
-       Get authentication secret
+:saslman:`sasl_getsecret_t(3)`
+       Get authentication secret: a password (SASL_CB_PASS), or an
+       OAuth 2.0 bearer token (SASL_CB_BEARER_TOKEN, new in SASL
+       2.2.0)
 
 :saslman:`sasl_chalprompt_t(3)`
        Display challenge and prompt for response
@@ -82,6 +84,10 @@ sasl_server_userdb_checkpass_t
 
 sasl_server_userdb_setpass_t
         set plaintext password
+
+:saslman:`sasl_server_bearer_t(3)`
+        validate an OAuth 2.0 bearer token (OAUTHBEARER, XOAUTH2).
+        New in SASL 2.2.0.
 
 sasl_getconfpath_t
         Get path to search  for  SASL  configuration  file
@@ -108,4 +114,5 @@ See Also
 :saslman:`sasl_canon_user_t(3)`,  :saslman:`sasl_getsimple_t(3)`,
 :saslman:`sasl_getsecret_t(3)`, :saslman:`sasl_chalprompt_t(3)`,
 :saslman:`sasl_getrealm_t(3)`, :saslman:`sasl_server_userdb_checkpass_t(3)`,
-:saslman:`sasl_server_userdb_setpass_t(3)`
+:saslman:`sasl_server_userdb_setpass_t(3)`,
+:saslman:`sasl_server_bearer_t(3)`

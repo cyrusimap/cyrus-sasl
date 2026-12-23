@@ -167,7 +167,7 @@ sasl_my_log(void *context __attribute__((unused)),
 
 static int
 getpath(void *context __attribute__((unused)),
-	char ** path) 
+	const char ** path)
 {
   if (! path)
     return SASL_BADPARAM;

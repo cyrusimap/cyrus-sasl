@@ -67,11 +67,6 @@ AM_INIT_AUTOMAKE([1.11 tar-ustar dist-bzip2 foreign -Wno-portability subdir-obje
 
 DIRS=""
 
-AC_ARG_ENABLE(cmulocal,
-              AS_HELP_STRING([--enable-cmulocal],[enable local mods for CMU]),
-              [],
-              enable_cmulocal=no)
-
 AC_ARG_ENABLE(sample,
               AS_HELP_STRING([--disable-sample],[don't compile the sample code]),
               [],
@@ -645,6 +640,24 @@ if test "$anon" != no; then
     SASL_STATIC_OBJS="$SASL_STATIC_OBJS anonymous.o"
     SASL_STATIC_SRCS="$SASL_STATIC_SRCS \$(top_srcdir)/plugins/anonymous.c"
     AC_DEFINE(STATIC_ANONYMOUS, [], [Link ANONYMOUS Statically])
+  fi
+else
+  AC_MSG_RESULT(disabled)
+fi
+
+dnl OAUTHBEARER
+AC_ARG_ENABLE(oauthbearer,
+  AS_HELP_STRING([--disable-oauthbearer], [disable OAUTHBEARER and XOAUTH2 authentication]),
+  oauthbearer=$enableval, oauthbearer=yes)
+
+AC_MSG_CHECKING(OAUTHBEARER and XOAUTH2)
+if test "$oauthbearer" != no; then
+  AC_MSG_RESULT(enabled)
+  SASL_MECHS="$SASL_MECHS liboauthbearer.la"
+  if test "$enable_static" = yes; then
+    SASL_STATIC_OBJS="$SASL_STATIC_OBJS oauthbearer.o"
+    SASL_STATIC_SRCS="$SASL_STATIC_SRCS \$(top_srcdir)/plugins/oauthbearer.c"
+    AC_DEFINE(STATIC_OAUTHBEARER, [], [Link OAUTHBEARER Statically])
   fi
 else
   AC_MSG_RESULT(disabled)
@@ -1318,16 +1331,12 @@ AC_CHECK_FUNC(getpid, [AC_DEFINE(HAVE_GETPID,[],
 	[do we have getpid()?])], [sasl_cv_getpid=yes])
 AC_SUBST(GETPID)
 
+dnl check for strndup, getline
+AC_REPLACE_FUNCS([strndup getline])
+
 LTLIBOBJS=`echo "$LIB@&t@OBJS" | sed 's,\.[[^.]]* ,.lo ,g;s,\.[[^.]]*$,.lo,'`
 AM_CONDITIONAL(BUILD_LIBOBJ, test "$LTLIBOBJS" != "")
 AC_SUBST(LTLIBOBJS)
-# saslauthd links the same replacement objects from lib/.  Prefix them
-# here: $(addprefix) is GNU make only.
-SASLAUTHD_LTLIBOBJS=
-for sasl_obj in $LTLIBOBJS; do
-  SASLAUTHD_LTLIBOBJS="$SASLAUTHD_LTLIBOBJS \${top_srcdir}/lib/$sasl_obj"
-done
-AC_SUBST(SASLAUTHD_LTLIBOBJS)
 
 AC_C_CONST
 AC_C_INLINE
@@ -1386,12 +1395,6 @@ cmu_saved_LIBS=$LIBS
 LIBS="$LIBS $LIB_CRYPT"
 AC_CHECK_FUNCS(crypt_r)
 LIBS=$cmu_saved_LIBS
-
-if test $enable_cmulocal = yes; then
-    AC_MSG_WARN(enabling CMU local kludges)
-    AC_DEFINE(KRB4_IGNORE_IP_ADDRESS,[],[Ignore IP Address in Kerberos 4 tickets?])
-    AC_DEFINE_UNQUOTED(PREFER_MECH, "KERBEROS_V4", [Force a preferred mechanism])
-fi
 
 AC_EGREP_HEADER(sockaddr_storage, sys/socket.h, [
 		AC_DEFINE(HAVE_STRUCT_SOCKADDR_STORAGE,[],[Do we have struct sockaddr_stroage?])])

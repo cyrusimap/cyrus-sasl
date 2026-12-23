@@ -318,7 +318,7 @@ sample server application included with the library looks in
 
 A standard Cyrus SASL configuration file looks like::
 
-    srvtab: /var/app/srvtab
+    keytab: /var/app/krb5.keytab
     pwcheck_method: saslauthd
 
 Application configuration

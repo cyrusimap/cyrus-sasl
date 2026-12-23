@@ -65,6 +65,13 @@ SASL Library
    scram').  Used to restrict the mechanisms to a subset of the installed
    plugins.
 
+   When several installed plugins provide the same mechanism, the server
+   lists it once and uses the plugin whose file name sorts first (for
+   example ``libcrudeoauth`` before ``liboauthbearer``), of those that
+   can be used for the connection.  If that plugin can't be used, such
+   as a plugin that needs a callback the application doesn't have, the
+   next one is used instead.
+
    Default: empty (use all available plugins)
 
 .. option:: plugin_list [<path>]
@@ -324,6 +331,18 @@ stored.  The slapd.conf will need to map these usernames to LDAP DNs:
    sasl-regexp uid=(.*),cn=external,cn=auth
        ldap:///dc=example,dc=com??sub?(uid=$1)
 
+OAUTHBEARER
+===========
+
+.. option:: oauthbearer_openid_configuration [<URL>]
+
+   URL of the authorization server's OpenID Connect discovery document,
+   sent to a client whose token is rejected, so it can find where to get
+   a new one.  For example,
+   ``https://sso.example.org/.well-known/openid-configuration``.
+
+   Default: none
+
 SASLDB
 ======
 
@@ -474,14 +493,3 @@ Note that all substitutions do not have to be used. For instance,
    SELECT password FROM auth WHERE username = '%u'
 
 is a valid value for sql_select.
-
-
-
-Kerberos V4
-===========
-
-.. option:: srvtab [<path>]
-
-   Location of the srvtab file
-
-   Default: /etc/srvtab

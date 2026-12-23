@@ -46,6 +46,12 @@ AM_CPPFLAGS=-I$(top_srcdir)/include -I$(top_srcdir)/common -DPLUGINDIR='"$(abs_t
 
 COMMON_LDADD = ../lib/libsasl2.la $(GSSAPIBASE_LIBS) $(GSSAPI_LIBS) $(LIB_SOCKET)
 
+if BUILD_LIBOBJ
+TEST_COMPAT_OBJS = ../lib/libobj.la
+else
+TEST_COMPAT_OBJS =
+endif
+
 t_gssapi_cli_SOURCES = \
 	t_common.c \
 	t_common.h \
@@ -65,14 +71,14 @@ t_srv_SOURCES = \
 	t_wire.h \
 	t_srv.c
 
-t_srv_LDADD = $(COMMON_LDADD)
+t_srv_LDADD = $(COMMON_LDADD) $(TEST_COMPAT_OBJS)
 
 t_cli_SOURCES = \
 	t_wire.c \
 	t_wire.h \
 	t_cli.c
 
-t_cli_LDADD = $(COMMON_LDADD)
+t_cli_LDADD = $(COMMON_LDADD) $(TEST_COMPAT_OBJS)
 
 t_initrace_SOURCES = t_initrace.c
 t_initrace_LDADD = $(COMMON_LDADD)
@@ -83,6 +89,14 @@ t_oldplug_LDADD = $(COMMON_LDADD)
 t_connerr_SOURCES = t_connerr.c
 t_connerr_LDADD = $(COMMON_LDADD)
 
+t_dupmech_SOURCES = t_dupmech.c
+t_dupmech_LDADD = $(COMMON_LDADD)
+
+t_oauthbearer_SOURCES = t_oauthbearer.c
+t_oauthbearer_CPPFLAGS = $(AM_CPPFLAGS) \
+	-DT_BUILD_PLUGINDIR='"$(abs_top_builddir)/plugins/.libs"'
+t_oauthbearer_LDADD = $(COMMON_LDADD)
+
 check_PROGRAMS = t_crypto \
 	t_gssapi_cli \
 	t_gssapi_srv \
@@ -91,12 +105,14 @@ check_PROGRAMS = t_crypto \
 	t_initrace \
 	t_oldplug \
 	t_connerr \
+	t_dupmech \
 	t_format \
 	t_setpass \
 	t_checkpass \
 	t_syslog \
 	t_plugdir \
 	t_mechlist \
+	t_oauthbearer \
 	t_utf8verify \
 	$(NULL)
 
@@ -124,7 +140,7 @@ t_utf8verify_LDADD = $(COMMON_LDADD)
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto t_oldplug t_connerr t_format t_setpass t_checkpass t_syslog t_mechlist t_utf8verify
+TESTS = t_crypto t_oldplug t_connerr t_dupmech t_format t_setpass t_checkpass t_syslog t_mechlist t_oauthbearer t_utf8verify
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

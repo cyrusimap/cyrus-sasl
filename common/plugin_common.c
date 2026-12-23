@@ -380,6 +380,19 @@ int _plug_get_simple(const sasl_utils_t *utils, unsigned int id, int required,
 int _plug_get_password(const sasl_utils_t *utils, sasl_secret_t **password,
 		       unsigned int *iscopy, sasl_interact_t **prompt_need)
 {
+    return _plug_get_secret(utils, SASL_CB_PASS, password, iscopy,
+			    prompt_need);
+}
+
+/*
+ * Get the sasl_secret_t given by the prompt or the callback with this
+ * id: SASL_CB_PASS or another sasl_getsecret_t, such as
+ * SASL_CB_BEARER_TOKEN.
+ */
+int _plug_get_secret(const sasl_utils_t *utils, unsigned int id,
+		     sasl_secret_t **password, unsigned int *iscopy,
+		     sasl_interact_t **prompt_need)
+{
     int ret = SASL_FAIL;
     sasl_getsecret_t *pass_cb;
     void *pass_context;
@@ -389,12 +402,12 @@ int _plug_get_password(const sasl_utils_t *utils, sasl_secret_t **password,
     *iscopy = 0;
 
     /* see if we were given the password in the prompt */
-    prompt = _plug_find_prompt(prompt_need, SASL_CB_PASS);
+    prompt = _plug_find_prompt(prompt_need, id);
     if (prompt != NULL) {
 	/* We prompted, and got.*/
 	
 	if (!prompt->result) {
-	    SETERROR(utils, "Unexpectedly missing a prompt result in _plug_get_password");
+	    SETERROR(utils, "Unexpectedly missing a prompt result in _plug_get_secret");
 	    return SASL_BADPARAM;
 	}
       
@@ -416,11 +429,11 @@ int _plug_get_password(const sasl_utils_t *utils, sasl_secret_t **password,
     }
 
     /* Try to get the callback... */
-    ret = utils->getcallback(utils->conn, SASL_CB_PASS,
+    ret = utils->getcallback(utils->conn, id,
 			     (sasl_callback_ft *)&pass_cb, &pass_context);
 
     if (ret == SASL_OK && pass_cb) {
-	ret = pass_cb(utils->conn, pass_context, SASL_CB_PASS, password);
+	ret = pass_cb(utils->conn, pass_context, (int) id, password);
 	if (ret != SASL_OK)
 	    return ret;
 

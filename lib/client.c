@@ -604,8 +604,11 @@ failed_client_new:
   return result;
 }
 
+/* explicit: the application named this mechanism alone.  Then a
+   password stands in for a bearer token the application can't give. */
 static int have_prompts(sasl_conn_t *conn,
-			const sasl_client_plug_t *mech)
+			const sasl_client_plug_t *mech,
+			int explicit)
 {
   static const unsigned long default_prompts[] = {
     SASL_CB_AUTHNAME,
@@ -624,6 +627,10 @@ static int have_prompts(sasl_conn_t *conn,
        *prompt != SASL_CB_LIST_END;
        prompt++) {
     result = _sasl_getcallback(conn, *prompt, &pproc, &pcontext);
+    if (result != SASL_OK && result != SASL_INTERACT
+	&& *prompt == SASL_CB_BEARER_TOKEN && explicit) {
+      result = _sasl_getcallback(conn, SASL_CB_PASS, &pproc, &pcontext);
+    }
     if (result != SASL_OK && result != SASL_INTERACT)
       return 0;			/* we don't have this required prompt */
   }
@@ -864,7 +871,7 @@ int sasl_client_start(sasl_conn_t *conn,
 	    }
 
 	    /* Do we have the prompts for it? */
-	    if (!have_prompts(conn, m->m.plug)) {
+	    if (!have_prompts(conn, m->m.plug, list_len == 1)) {
 		why = "a callback it needs is missing";
 		break;
 	    }
@@ -987,6 +994,7 @@ int sasl_client_start(sasl_conn_t *conn,
     c_conn->cparams->external_ssf = conn->external.ssf;
     c_conn->cparams->props = conn->props;
     c_conn->cparams->cbindingdisp = best_cbindingdisp;
+    c_conn->cparams->explicit_mech = (list_len == 1);
     c_conn->mech = bestm;
 
     /* init that plugin */
@@ -1180,7 +1188,7 @@ int _sasl_client_listmech(sasl_conn_t *conn,
     flag = 0;
     for (m = c_conn->mech_list; m != NULL; m = m->next) {
 	    /* do we have the prompts for it? */
-	    if (!have_prompts(conn, m->m.plug)) {
+	    if (!have_prompts(conn, m->m.plug, 0)) {
 		continue;
 	    }
 

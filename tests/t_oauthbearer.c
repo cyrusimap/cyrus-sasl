@@ -586,6 +586,193 @@ static void test_client_callbacks(void)
     sasl_dispose(&client);
 }
 
+/* A password callback whose password is a token, as when a person
+   gives a token where an application asks for a password */
+static int t_pass_is_token(sasl_conn_t *conn __attribute__((unused)),
+			   void *context __attribute__((unused)), int id,
+			   sasl_secret_t **psecret)
+{
+    static union {
+	sasl_secret_t s;
+	char buf[sizeof(sasl_secret_t) + 64];
+    } secret;
+
+    if (id != SASL_CB_PASS) return SASL_FAIL;
+    secret.s.len = (unsigned long) strlen(client_token);
+    memcpy(secret.s.data, client_token, secret.s.len + 1);
+    *psecret = &secret.s;
+    return SASL_OK;
+}
+
+/* Start the client with mechlist and hand its first message to a server;
+   returns the server's result, or SASL_FAIL if the client didn't start */
+static int start_both(const sasl_callback_t *cbs, const char *mechlist,
+		      const char **chosen)
+{
+    sasl_conn_t *client, *server;
+    sasl_interact_t *prompts = NULL;
+    const char *out = NULL, *in, *mech = NULL;
+    unsigned outlen = 0, inlen;
+    int r;
+
+    if (sasl_client_new("imap", "server.example.org", NULL, NULL,
+			cbs, 0, &client) != SASL_OK) {
+	printf("FAIL: sasl_client_new\n");
+	exit(1);
+    }
+    r = sasl_client_start(client, mechlist, &prompts, &out, &outlen, &mech);
+    if (r == SASL_INTERACT && prompts) {
+	/* answer as an application that only knows passwords does */
+	sasl_interact_t *p;
+
+	for (p = prompts; p->id != SASL_CB_LIST_END; p++) {
+	    if (p->id != SASL_CB_PASS) {
+		r = SASL_FAIL;
+		break;
+	    }
+	    p->result = client_token;
+	    p->len = (unsigned) strlen(client_token);
+	}
+	if (r == SASL_INTERACT) {
+	    r = sasl_client_start(client, mechlist, &prompts,
+				  &out, &outlen, &mech);
+	}
+    }
+    if (chosen) *chosen = (r == SASL_CONTINUE && mech) ? mech : NULL;
+    if (r != SASL_CONTINUE) {
+	sasl_dispose(&client);
+	return SASL_FAIL;
+    }
+    memset(&seen, 0, sizeof(seen));
+    server = new_server(1, 0, 0);
+    r = sasl_server_start(server, mech, out, outlen, &in, &inlen);
+    sasl_dispose(&server);
+    sasl_dispose(&client);
+    return r;
+}
+
+/* A client plugin that records the explicit_mech the library gives it */
+static int seen_explicit = -1;
+
+static int t_explicit_new(void *glob_context __attribute__((unused)),
+			  sasl_client_params_t *cparams,
+			  void **conn_context)
+{
+    seen_explicit = cparams->explicit_mech;
+    *conn_context = NULL;
+    return SASL_OK;
+}
+
+static int t_explicit_step(void *conn_context __attribute__((unused)),
+			   sasl_client_params_t *cparams __attribute__((unused)),
+			   const char *serverin __attribute__((unused)),
+			   unsigned serverinlen __attribute__((unused)),
+			   sasl_interact_t **prompt_need __attribute__((unused)),
+			   const char **clientout,
+			   unsigned *clientoutlen,
+			   sasl_out_params_t *oparams __attribute__((unused)))
+{
+    *clientout = "";
+    *clientoutlen = 0;
+    return SASL_CONTINUE;
+}
+
+static const unsigned long t_explicit_prompts[] = { SASL_CB_LIST_END };
+
+static sasl_client_plug_t t_explicit_plug[] = {
+    {
+	"T-EXPLICIT", 0, 0, SASL_FEAT_WANT_CLIENT_FIRST, t_explicit_prompts,
+	NULL, &t_explicit_new, &t_explicit_step, NULL, NULL, NULL, NULL, NULL
+    }
+};
+
+static int t_explicit_init(const sasl_utils_t *utils __attribute__((unused)),
+			   int max_version, int *out_version,
+			   sasl_client_plug_t **pluglist, int *plugcount)
+{
+    if (max_version < SASL_CLIENT_PLUG_VERSION) return SASL_BADVERS;
+    *out_version = SASL_CLIENT_PLUG_VERSION;
+    *pluglist = t_explicit_plug;
+    *plugcount = 1;
+    return SASL_OK;
+}
+
+/* What explicit_mech a plugin sees when started with mechlist */
+static int explicit_for(const char *mechlist)
+{
+    sasl_conn_t *client;
+    const char *out, *mech;
+    unsigned outlen;
+    int r;
+
+    seen_explicit = -1;
+    if (sasl_client_new("imap", "server.example.org", NULL, NULL,
+			NULL, 0, &client) != SASL_OK) {
+	printf("FAIL: sasl_client_new\n");
+	exit(1);
+    }
+    r = sasl_client_start(client, mechlist, NULL, &out, &outlen, &mech);
+    sasl_dispose(&client);
+    return r == SASL_CONTINUE ? seen_explicit : -2;
+}
+
+static void test_explicit_param(void)
+{
+    int r;
+
+    r = sasl_client_add_plugin("texplicit", &t_explicit_init);
+    CHECK("explicit_mech: plugin added", r == SASL_OK);
+    CHECK("explicit_mech: 1 when the mechanism is named alone",
+	  explicit_for("T-EXPLICIT") == 1);
+    CHECK("explicit_mech: 0 when it's chosen from a list",
+	  explicit_for("T-EXPLICIT T-NONESUCH") == 0);
+}
+
+/* An application that names the mechanism alone, but only knows
+   passwords: the password is the token */
+static void test_client_explicit(void)
+{
+    static const sasl_callback_t pass_only[] = {
+	{ SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
+	{ SASL_CB_PASS, SASL_CB_PROC(&t_pass_is_token), NULL },
+	{ SASL_CB_LIST_END, NULL, NULL }
+    };
+    /* as OpenLDAP's clients: the password is prompted for */
+    static const sasl_callback_t pass_prompted[] = {
+	{ SASL_CB_AUTHNAME, SASL_CB_PROC(&t_getsimple), NULL },
+	{ SASL_CB_PASS, NULL, NULL },
+	{ SASL_CB_LIST_END, NULL, NULL }
+    };
+    const char *chosen;
+    int r;
+
+    client_token = "good";
+
+    r = start_both(pass_only, "OAUTHBEARER", NULL);
+    CHECK("explicit: the password is sent as the token",
+	  r == SASL_OK && !strcmp(seen.token, "good"));
+
+    r = start_both(pass_only, "XOAUTH2", NULL);
+    CHECK("explicit: XOAUTH2 too", r == SASL_OK && !strcmp(seen.token, "good"));
+
+    r = start_both(pass_prompted, "OAUTHBEARER", NULL);
+    CHECK("explicit: the password prompt answers for the token",
+	  r == SASL_OK && !strcmp(seen.token, "good"));
+
+    r = start_both(pass_only, "OAUTHBEARER XOAUTH2", &chosen);
+    CHECK("explicit: not when choosing from a list", r == SASL_FAIL);
+
+    r = start_both(pass_only, " OAUTHBEARER ", NULL);
+    CHECK("explicit: white space around the name is still one name",
+	  r == SASL_OK);
+
+    /* an application that has a token callback gives the token */
+    client_token = "good";
+    r = start_both(client_callbacks, "OAUTHBEARER", NULL);
+    CHECK("explicit: the token callback is used when there is one",
+	  r == SASL_OK && !strcmp(seen.token, "good"));
+}
+
 int main(void)
 {
     int r;
@@ -610,6 +797,8 @@ int main(void)
     test_xoauth2();
     test_client();
     test_client_callbacks();
+    test_client_explicit();
+    test_explicit_param();
 
     sasl_client_done();
     sasl_server_done();

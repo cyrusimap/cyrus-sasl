@@ -288,7 +288,10 @@ typedef struct sasl_client_params {
 
     unsigned int cbindingdisp;
     int log_level;
-    int spare_int3;
+
+    /* nonzero when the application named this mechanism alone, not a
+       list to choose from (new in 2.2.0; 0 from older libraries) */
+    int explicit_mech;
 
     /* flags field as passed to sasl_client_new */
     unsigned flags;

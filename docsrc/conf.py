@@ -318,7 +318,7 @@ for tuple in pathset:
             (os.path.splitext(os.path.join(tuple[0],rstfile))[0],
             os.path.splitext(rstfile)[0],
             u'Cyrus SASL documentation',
-            [u'The Cyrus SASL Team'],
+            u'The Cyrus SASL Team',
             tuple[1])
             )
 

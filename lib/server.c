@@ -316,7 +316,6 @@ int sasl_setpass(sasl_conn_t *conn,
     RETURN_VAL(conn, result);
 }
 
-/* local mechanism which disposes of server */
 /* Bearer token validator plugins */
 
 typedef struct bearer_validator_list {
@@ -456,6 +455,7 @@ int _sasl_bearer_validator_callback(sasl_conn_t *conn,
     return SASL_FAIL;
 }
 
+/* local mechanism which disposes of server */
 static void server_dispose(sasl_conn_t *pconn)
 {
     sasl_server_conn_t *s_conn=  (sasl_server_conn_t *) pconn;

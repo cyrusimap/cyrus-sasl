@@ -121,6 +121,7 @@ check_PROGRAMS = t_crypto \
 	t_plugdir \
 	t_mechlist \
 	t_oauthbearer \
+	t_utf8verify \
 	$(NULL)
 
 t_format_SOURCES = t_format.c
@@ -141,10 +142,13 @@ t_plugdir_LDADD = $(COMMON_LDADD)
 t_mechlist_SOURCES = t_mechlist.c
 t_mechlist_LDADD = $(COMMON_LDADD)
 
+t_utf8verify_SOURCES = t_utf8verify.c
+t_utf8verify_LDADD = $(COMMON_LDADD)
+
 t_crypto_SOURCES = t_crypto.c
 t_crypto_LDADD = ../common/libsasl_crypto.la $(CRYPTO_LIBS) $(LIB_SOCKET)
 
-TESTS = t_crypto t_oldplug t_connerr t_dupmech t_format t_setpass t_checkpass t_syslog t_mechlist t_oauthbearer
+TESTS = t_crypto t_oldplug t_connerr t_dupmech t_format t_setpass t_checkpass t_syslog t_mechlist t_oauthbearer t_utf8verify
 if HAVE_CNG
 check_PROGRAMS += t_cng
 TESTS += t_cng

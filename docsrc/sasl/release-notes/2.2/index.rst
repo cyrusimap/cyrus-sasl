@@ -83,13 +83,14 @@ New features
     the host name (#288).
 
 * OAUTHBEARER (RFC 7628) and XOAUTH2 mechanisms (#522, #890).  The
-  server checks the bearer token through the new
-  ``SASL_CB_SERVER_OAUTHBEARER`` callback, and offers neither mechanism
-  without one.  The client takes the token from the new
-  ``SASL_CB_OAUTHBEARER_TOKEN`` callback, not ``SASL_CB_PASS``, and
-  chooses neither mechanism without one, so an application can offer a
-  password for PLAIN and a token at once.  ``--disable-oauthbearer``
-  leaves both out.
+  server checks the bearer token through the application's new
+  ``SASL_CB_SERVER_BEARER`` callback or, without one, the validator
+  plugin that the new ``bearer_validator`` option names (#1035).  It
+  offers neither mechanism without one or the other.  The client takes
+  the token from the new ``SASL_CB_BEARER_TOKEN`` callback, not
+  ``SASL_CB_PASS``, and chooses neither mechanism without one, so an
+  application can offer a password for PLAIN and a token at once.
+  ``--disable-oauthbearer`` leaves both out.
 * OPAQUE mechanism (with ``--with-opaque``).
 * ``SASL_CB_PROC()`` and ``SASL_CB_FUNC()`` in ``sasl.h`` convert a
   callback to and from the generic type of ``sasl_callback_t.proc``
@@ -178,6 +179,13 @@ Other fixes
     with a blank line, a line ending in white space or a last line
     without a newline.  A line with no mechanism name, or too long to
     read, is now skipped (#1019).
+  - When several plugins provide one mechanism, the server uses the one
+    whose name sorts first, of those the connection may use, and lists
+    the mechanism once.  It used to try only the first one loaded, which
+    depended on the order the files were read (#1034).
+  - Callbacks, plugin entry points and allocators are called through
+    pointers of their own type, as Clang's ``-fsanitize=function`` and
+    ``-fsanitize=kcfi`` require.
 
 * plugins:
 
@@ -217,6 +225,9 @@ Build and platforms
 * Windows: the MSVC and MinGW builds work again, and plugins load from
   a directory whose name isn't in the ANSI code page (#560).
 * saslauthd builds on Solaris again.
+* HP-UX: ``configure`` supplies ``strndup()`` and ``getline()`` where the
+  system has neither, and HP's compiler on IA-64 can build the library's
+  atomics.
 * CI runs on Linux, macOS, FreeBSD, Solaris and Windows, with
   sanitizers, a wire-level conformance suite and interoperability
   tests.

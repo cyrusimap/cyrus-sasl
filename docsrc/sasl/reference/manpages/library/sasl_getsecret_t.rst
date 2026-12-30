@@ -38,7 +38,9 @@ Description
     :param id: is the callback id: SASL_CB_PASS for a password, or
         SASL_CB_BEARER_TOKEN for the OAuth 2.0 bearer token the
         OAUTHBEARER and XOAUTH2 mechanisms send.  The mechanisms are
-        only chosen when the application offers SASL_CB_BEARER_TOKEN.
+        only chosen when the application offers SASL_CB_BEARER_TOKEN,
+        or names one of them alone in sasl_client_start(); then, without
+        SASL_CB_BEARER_TOKEN, the SASL_CB_PASS secret is the token.
         New in SASL 2.2.0.
     :param psecret: is set to the secret
 
